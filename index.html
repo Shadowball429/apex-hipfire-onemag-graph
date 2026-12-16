@@ -1,0 +1,1066 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>Apex Legends 武器 腰だめワンマガジン理論火力グラフ</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #f4f4f6;
+        --surface: #ffffff;
+        --surface-alt: #ececf0;
+        --text: #17181c;
+        --dim: #5f6572;
+        --border: #d9dbe1;
+        --accent: #d92c1e;
+        --on-accent: #ffffff;
+        --radius: 10px;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #101114;
+          --surface: #1a1c20;
+          --surface-alt: #23262c;
+          --text: #eceef1;
+          --dim: #9aa1ad;
+          --border: #2c2f36;
+          --accent: #e03a2f;
+          --on-accent: #ffffff;
+        }
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN",
+          "Hiragino Sans", "Noto Sans JP", "Yu Gothic UI", Meiryo, sans-serif;
+        padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+      }
+      button, select, summary { min-height: 36px; font: inherit; cursor: pointer; }
+      input[type="range"] { accent-color: var(--accent); min-height: 36px; }
+      a { color: inherit; }
+      main { max-width: 64rem; margin: 0 auto; padding: 0 1rem 2.5rem; }
+      header { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: .5rem; padding: 1.25rem 0 .75rem; }
+      h1 { font-size: 1.25rem; font-weight: 700; letter-spacing: -.01em; margin: 0; }
+      h2 { font-size: 1rem; font-weight: 700; margin: 0 0 .5rem; }
+      h3 { font-size: .875rem; font-weight: 600; margin: 0 0 .375rem; }
+      .sub { font-size: .875rem; color: var(--dim); margin: .25rem 0 0; }
+      .status { font-size: .75rem; color: var(--dim); text-align: right; max-width: 22rem; line-height: 1.5; }
+      .panel {
+        border: 1px solid var(--border); border-radius: var(--radius);
+        background: var(--surface); padding: .625rem .75rem; margin-bottom: .75rem;
+        font-size: .875rem; line-height: 1.7;
+      }
+      .panel p { margin: 0; }
+      .dim { color: var(--dim); }
+      .controls { display: flex; flex-direction: column; gap: .5rem; padding-bottom: .75rem; }
+      .control-row { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.25rem; }
+      .seg { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+      .seg-label { font-size: .875rem; font-weight: 500; white-space: nowrap; }
+      .seg-group { display: flex; overflow: hidden; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+      .seg-group button {
+        border: 0; background: transparent; color: var(--dim);
+        padding: .375rem .625rem; font-size: .875rem; white-space: nowrap;
+      }
+      .seg-group button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); font-weight: 600; }
+      .chart-box {
+        border: 1px solid var(--border); border-radius: var(--radius);
+        background: var(--surface); padding: .75rem .5rem .25rem;
+      }
+      .chart-head { display: flex; flex-direction: column; gap: .125rem; padding: 0 .5rem; }
+      @media (min-width: 640px) {
+        .chart-head { flex-direction: row; justify-content: space-between; align-items: baseline; }
+      }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+      .chart-head p { margin: 0; font-size: .75rem; color: var(--dim); white-space: nowrap; }
+      #chart { width: 100%; display: block; touch-action: pan-y; }
+      .cursor-row { display: flex; align-items: center; gap: .75rem; padding: 0 .5rem .5rem; }
+      .cursor-row label { flex-shrink: 0; font-size: .875rem; font-weight: 500; }
+      .cursor-row input { flex: 1; min-width: 0; }
+      .cursor-row .val { width: 4rem; flex-shrink: 0; text-align: right; font-size: .875rem; }
+      section.block { padding-top: 1.25rem; }
+      ol.ranking { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .25rem; }
+      ol.ranking li {
+        display: flex; align-items: center; gap: .5rem;
+        background: var(--surface); border-radius: var(--radius); padding: .375rem .75rem;
+      }
+      .rank-num { width: 1.5rem; flex-shrink: 0; text-align: right; font-size: .875rem; color: var(--dim); }
+      .dot { width: .625rem; height: .625rem; flex-shrink: 0; border-radius: 999px; display: inline-block; }
+      .rank-name { width: 11rem; flex-shrink: 0; font-size: .875rem; font-weight: 500; line-height: 1.3; }
+      @media (max-width: 639px) { .rank-name { width: 8.5rem; } }
+      .bar-track { position: relative; height: .75rem; min-width: 2rem; flex: 1; overflow: hidden; border-radius: 4px; background: var(--surface-alt); }
+      .bar-fill { position: absolute; inset: 0 auto 0 0; border-radius: 4px; }
+      .rank-val { width: 3.5rem; flex-shrink: 0; text-align: right; font-size: .875rem; font-weight: 600; }
+      .rank-sub { width: 11rem; flex-shrink: 0; text-align: right; font-size: .75rem; color: var(--dim); }
+      @media (max-width: 767px) { .rank-sub { display: none; } }
+      .preset-row { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; padding-bottom: .75rem; }
+      .preset-row h2 { margin: 0 .25rem 0 0; }
+      .preset-btn {
+        border: 1px solid var(--border); border-radius: 999px; background: var(--surface);
+        color: var(--dim); padding: .25rem .625rem; font-size: .875rem;
+      }
+      .cat-block { padding-bottom: .75rem; }
+      .cat-block h3 { font-size: .75rem; letter-spacing: .04em; color: var(--dim); }
+      .chips { display: flex; flex-wrap: wrap; gap: .375rem; }
+      .chip {
+        display: flex; align-items: center; gap: .375rem;
+        border: 1px solid var(--border); border-radius: 999px; background: var(--surface);
+        color: var(--dim); padding: .25rem .625rem; font-size: .875rem;
+      }
+      .chip .dot { width: .5rem; height: .5rem; }
+      .model-box {
+        border: 1px solid var(--border); border-radius: var(--radius);
+        background: var(--surface); padding: 1rem; margin-top: .5rem;
+      }
+      .model-box p { font-size: .875rem; line-height: 1.8; color: var(--dim); margin: 0 0 .5rem; }
+      .sliders { display: flex; flex-direction: column; gap: .75rem; padding-top: .75rem; }
+      @media (min-width: 640px) { .sliders { flex-direction: row; flex-wrap: wrap; gap: .75rem 2rem; } }
+      .slider-field { display: flex; align-items: center; gap: .5rem; }
+      .slider-field label { font-size: .875rem; font-weight: 500; white-space: nowrap; }
+      .slider-field input { width: 8rem; }
+      .slider-field .val { font-size: .875rem; white-space: nowrap; }
+      .table-wrap { overflow: hidden; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+      table { width: 100%; border-collapse: collapse; font-size: 13px; }
+      @media (min-width: 640px) { table { font-size: .875rem; } }
+      th { text-align: left; font-size: .75rem; font-weight: 500; color: var(--dim); padding: .5rem .5rem; border-bottom: 1px solid var(--border); }
+      td { padding: .375rem .5rem; border-bottom: 1px solid var(--border); vertical-align: top; }
+      tr:last-child td { border-bottom: 0; }
+      th.num, td.num { text-align: right; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: nowrap; }
+      th.sel, td.sel { font-weight: 700; }
+      th.sel { color: var(--accent); }
+      .wname a { text-decoration: underline; text-decoration-color: var(--border); text-underline-offset: 2px; }
+      .wmeta { display: block; font-size: .75rem; color: var(--dim); }
+      @media (min-width: 640px) { .wmeta { display: inline; margin-left: .375rem; } }
+      .note { font-size: .875rem; line-height: 1.8; color: var(--dim); margin: .75rem 0 0; }
+      .two-col { display: grid; gap: 1rem; }
+      @media (min-width: 768px) { .two-col { grid-template-columns: 1fr 1fr; } }
+      ul.hopup { list-style: none; margin: 0; padding: 0; }
+      ul.hopup li { border-bottom: 1px solid var(--border); padding: .625rem .75rem; }
+      ul.hopup li:last-child { border-bottom: 0; }
+      ul.hopup p { margin: 0; font-size: .875rem; line-height: 1.6; }
+      .hopup-name { font-weight: 600; color: var(--accent); margin-left: .5rem; }
+      .hopup-points { font-size: .75rem; color: var(--dim); margin-left: .5rem; }
+      @media (max-width: 639px) {
+        th.col-inc, td.col-inc { display: none; }
+        th, td { padding-left: .375rem; padding-right: .375rem; }
+      }
+      .empty { padding: 5rem 0; text-align: center; font-size: .875rem; color: var(--dim); }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <div>
+          <h1>腰だめワンマガジン理論火力グラフ</h1>
+          <p class="sub">1マガジン総ダメージ × 命中率（拡散円と人型ターゲットの重なり）で、距離ごとの期待総火力を比較</p>
+        </div>
+        <p class="status" id="data-status">データを読み込み中…</p>
+      </header>
+
+      <section class="panel" aria-label="データの取得先">
+        <p>
+          <strong>データの取得先</strong>
+          <span class="dim">
+            このツールと同じ場所にある
+            <a href="./data.json" target="_blank" rel="noreferrer">data.json</a>
+            を優先して読み込み、取得できない場合は「腰だめ理論値グラフ」と共有する
+            <a href="https://shadowball429.github.io/apex-hipfire-graph/data.json" target="_blank" rel="noreferrer">data.json</a>
+            を読み込んで表示します（毎日更新）。元の取得先は
+            <a href="https://apexlegends.swiki.jp/index.php?%E6%AD%A6%E5%99%A8" target="_blank" rel="noreferrer">Apex Legends Wiki「武器」</a>
+            ページ上部メニューの各武器個別ページ（基本情報表の基本ダメージ・連射速度・装填数と拡散等表、
+            ショットガンはペレット数と散弾パターンデフォルト係数、アキンボ武器はアキンボ節、
+            ホップアップはホップアップ節で展開表示されている現在のもの）。
+            SMGとP2020のレーザーサイト倍率は各個別ページが参照先とする
+            <a href="https://apexlegends.swiki.jp/index.php?%E3%82%A2%E3%83%BF%E3%83%83%E3%83%81%E3%83%A1%E3%83%B3%E3%83%88" target="_blank" rel="noreferrer">アタッチメント</a>
+            ページから取得します。武器名をタップすると個別ページを開きます。
+          </span>
+        </p>
+      </section>
+
+      <section class="controls" aria-label="条件">
+        <div class="control-row" id="controls-1"></div>
+        <div class="control-row" id="controls-2"></div>
+      </section>
+
+      <section class="chart-box" aria-label="腰だめワンマガジン理論火力グラフ">
+        <div class="chart-head">
+          <p class="mono">縦軸: 腰だめワンマガジン理論火力 / 横軸: 交戦距離</p>
+          <p class="mono" id="chart-cond"></p>
+        </div>
+        <div id="chart-wrap"></div>
+        <div class="cursor-row">
+          <label for="cursor">距離カーソル</label>
+          <input id="cursor" type="range" min="0" max="30" step="0.5" value="10" />
+          <span class="val mono" id="cursor-val">10.0 m</span>
+        </div>
+      </section>
+
+      <section class="block" aria-label="距離カーソルでの順位" id="ranking-section"></section>
+
+      <section class="block" aria-label="武器選択" id="picker-section"></section>
+
+      <section class="model-box" aria-label="計算モデル">
+        <h2>計算モデルと前提</h2>
+        <div id="model-text"></div>
+        <div class="sliders" id="sliders"></div>
+      </section>
+
+      <section class="block" aria-label="武器データ一覧" id="data-section"></section>
+
+      <section class="block" aria-label="アタッチメントレベル別データ" id="attach-section"></section>
+
+      <section class="block" aria-label="現在のホップアップ" id="hopup-section"></section>
+    </main>
+
+    <script>
+      "use strict";
+      // Data loading order: this tool's own data.json (on GitHub Pages,
+      // the one in its own repository), then the shared data.json of the
+      // hip-fire DPS graph, then the embedded snapshot below.
+      var LOCAL_DATA_URL = "./data.json";
+      var SHARED_DATA_URL = "https://shadowball429.github.io/apex-hipfire-graph/data.json";
+      // Build-time snapshot of the shared data (fallback when neither
+      // data.json can be loaded or carries magazine counts yet).
+      var SNAPSHOT = {"asOf":"2026-12-16T02:35:24.033Z","sourceUrl":"https://apexlegends.swiki.jp/index.php?%E6%AD%A6%E5%99%A8","attachmentUrl":"https://apexlegends.swiki.jp/index.php?%E3%82%A2%E3%82%BF%E3%83%83%E3%83%81%E3%83%A1%E3%83%B3%E3%83%88","note":"腰だめ理論値グラフと共有する武器データ。DPS・基本ダメージ・連射速度・腰だめ拡散値・レベル別装填数はApex Legends Wiki各武器個別ページ由来。ディスラプター/ハンマーポイントは通常弾と強化弾を半分ずつ当てる実効値。","weapons":[{"name":"ハボック","category":"AR","variant":"single","dps":224,"dpsBoltLv1":null,"dpsBoltLv2":null,"dpsBoltLv3":null,"spreadStand":4.5,"spreadRun":9.9,"spreadSprint":12.6,"spreadCrouch":3.6,"spreadAir":12.6,"incMaxGround":2,"incMaxCrouch":1.5,"incMaxAir":3,"laserMultLv1":null,"laserMultLv2":null,"laserMultLv3":null,"spreadMult":null,"pellets":null,"patternCoeff":null,"patternRadius":null,"excludeReason":null,"damage":20,"fireRate":11.2,"magNone":18,"magLv1":21,"magLv2":25,"magLv3":29,"magBroken":35,"pageUrl":"https://apexlegends.swiki.jp/index.php?%E3%83%8F%E3%83%9C%E3%83%83%E3%82%AF","hopupName":"ターボチャージャー","hopupPoints":600,"hopupEffect":"対応武器のスピンアップ時間を短縮する。","hopupBaseDps":null,"hopupEnhancedDps":null},{"name":"フラットライン","category":"AR","variant":"single","dps":200,"dpsBoltLv1":null,"dpsBoltLv2":null,"dpsBoltLv3":null,"spreadStand":4.5,"spreadRun":9.9,"spreadSprint":12.6,"spreadCrouch":3.6,"spreadAir":12.6,"incMaxGround":2,"incMaxCrouch":1.5,"incMaxAir":3,"laserMultLv1":null,"laserMultLv2":null,"laserMultLv3":null,"spreadMult":null,"pellets":null,"patternCoeff":null,"patternRadius":null,"excludeReason":null,"damage":20,"fireRate":10,"magNone":19,"magLv1":23,"magLv2":27,"magLv3":29,"magBroken":35,"pageUrl":"https://apexlegends.swiki.jp/index.php?%E3%83%95%E3%83%A9%E3%83%83%E3%83%88%E3%83%A9%E3%82%A4%E3%83%B3","hopupName":"らくがきMOD","hopupPoints":425,"hopupEffect":"カラフルな外観を持ち、武器の取り回し、反動、装弾数を向上をさせる。","hopupBaseDps":null,"hopupEnhancedDps":null},{"name":"フラットライン（らくがきMOD）","category":"AR","variant":"hopup","dps":200,"dpsBoltLv1":null,"dpsBoltLv2":null,"dpsBoltLv3":null,"spreadStand":4.5,"spreadRun":9.9,"spreadSprint":12.6,"spreadCrouch":3.6,"spreadAir":12.6,"incMaxGround":2,"incMaxCrouch":1.5,"incMaxAir":3,"laserMultLv1":null,"laserMultLv2":null,"laserMultLv3":null,"spreadMult":0.86,"pellets":null,"patternCoeff":null,"patternRadius":null,"excludeReason":null,"damage":20,"fireRate":10,"magNone":21,"magLv1":25,"magLv2":29,"magLv3":31,"magBroken":37,"pageUrl":"https://apexlegends.swiki.jp/index.php?%E3%83%95%E3%83%A9%E3%83%83%E3%83%88%E3%83%A9%E3%82%A4%E3%83%B3","hopupName":"らくがきMOD","hopupPoints":null,"hopupEffect":null,"hopupBaseDps":null,"hopupEnhancedDps":null},{"name":"ヘムロック","category":"AR","variant":"single","dps":158.3,"dpsBoltLv1":null,"dpsBoltLv2":null,"dpsBoltLv3":null,"spreadStand":3.6,"spreadRun":7.15,"spreadSprint":8.4,"spreadCrouch":3,"spreadAir":8.4,"incMaxGround":3.75,"incMaxCrouch":3,"incMaxAir":5,"laserMultLv1":null,"laserMultLv2":null,"laserMultLv3":null,"spreadMult":null,"pellets":null,"patternCoeff":null,"patternRadius":null,"excludeReason":null,"damage":21,"fireRate":7.92,"magNone":21,"magLv1":24,"magLv2":27,"magLv3":30,"magBroken":null,"pageUrl":"https://apexlegends.swiki.jp/index.php?%E3%83%98%E3%83%A0%E3%83%AD%E3%83%83%E3%82%AF","hopupName":null,"hopupPoints":null,"hopupEffect":null,"hopupBaseDps":null,"hopupEnhancedDps":null},{"name":"R-301","category":"AR","variant":"single","dps":202.5,"dpsBoltLv1":null,"dpsBoltLv2":null,"dpsBoltLv3":null,"spreadStand":4.5,"spreadRun":9.9,"spreadSprint":12.6,"spreadCrouch":3.6,"spreadAir":12.6,"incMaxGround":2,"incMaxCrouch":1.5,"incMaxAir":3,"laserMultLv1":null,"laserMultLv2":null,"laserMultLv3":null,"spreadMult":null,"pellets":null,"patternCoeff":null,"patternRadius":null,"excludeReason":null,"damage":15,"fireRate":13.5,"magNone":21,"magLv1":23,"magLv2":28,"magLv3":31,"magBroken":37,"pageUrl":"https://apexlegends.swiki.jp/index.php?R-301","hopupName":null,"hopupPoints":null,"hopupEffect":null,"hopupBaseDps":null,"hopupEnhancedDps":null},{"name":"ネメシス","category":"AR","variant":"single","dps":196.18,"dpsBoltLv1":null,"dpsBoltLv2":null,"dpsBoltLv3":null,"spreadStand":4.5,"spreadRun":9.9,"spreadSprint":12.6,"spreadCrouch":3.6,"spreadAir":12.6,"incMaxGround":2,"incMaxCrouch":1.5,"incMaxAir":3,"laserMultLv1":null,"laserMultLv2":null,"laserMultLv3":null,"spreadMult":null,"pellets":null,"patternCoeff":null,"patternRadius":null,"excludeReason":null,"damage":17,"fireRate":11.54,"magNone":16,"magLv1":20,"magLv2":24,"magLv3":28,"magBroken":32,"pageUrl":"https://apexlegends.swiki.jp/index.php?%E3%83%8D%E3%83%A1%E3%82%B7%E3%82%B9","hopupName":"ターボチャージャー","hopupPoints":600,"hopupEffect":"対応武器のスピンアップ時間を短縮する。","hopupBaseDps":null,"hopupEnhancedDps":null},{"name":"オルタネーター","category":"SMG","variant":"single","dps":180,"dpsBoltLv1":null,"dpsBoltLv2":null,"dpsBoltLv3":null,"spreadStand":2,"spreadRun":3,"spreadSprint":5,"spreadCrouch":1.6,"spreadAir":7,"incMaxGround":2,"incMaxCrouch":1.5,"incMaxAir":3,"laserMultLv1":0.9,"laserMultLv2":0.8,"laserMultLv3":0.7,"spreadMult":null,"pellets":null,"patternCoeff":null,"patternRadius":null,"excludeReason":null,"damage":18,"fireRate":10,"magNone":18,"magLv1":20,"magLv2":22,"magLv3":26,"magBroken":32,"pageUrl":"https://apexlegends.swiki.jp/index.php?%E3%82%AA%E3%83%AB%E3%82%BF%E3%83%8D%E3%83%BC%E3%82%BF%E3%83%BC","hopupName":"ダブルタップトリガー","hopupPoints":500,"hopupEffect":"引き金を1度引くごとに、銃弾を素早く2発発射する。","hopupBaseDps":null,"hopupEnhancedDps":null},{"name":"オルタネーター（ダブルタップ）","category":"SMG","variant":"hopup","dps":217,"dpsBoltLv1":null,"dpsBoltLv2":null,"dpsBoltLv3":null,"spreadStand":2,"spreadRun":3,"spreadSprint":5,"spreadCrouch":1.6,"spreadAir":7,"incMaxGround":2,"incMaxCrouch":1.5,"incMaxAir":3,"laserMultLv1":0.9,"laserMultLv2":0.8,"laserMultLv3":0.7,"spreadMult":null,"pellets":null,"patternCoeff":null,"patternRadius":null,"excludeReason":null,"damage":14,"fireRate":7.75,"magNone":18,"magLv1":20,"magLv2":22,"magLv3":26,"magBroken":32,"pageUrl":"https://apexlegends.swiki.jp/index.php?%E3%82%AA%E3%83%AB%E3%82%BF%E3%83%8D%E3%83%BC%E3%82%BF%E3%83%BC","hopupName":"ダブルタップトリガー","hopupPoints":null,"hopupEffect":null,"hopupBaseDps":null,"hopupEnhancedDps":null},{"name":"プラウラー","category":"SMG","variant":"single","dps":188.16,"dpsBoltLv1":null,"dpsBoltLv2":null,"dpsBoltLv3":null,"spreadStand":2,"spreadRun":3,"spreadSprint":5,"spreadCrouch":1.6,"spreadAir":7,"incMaxGround":2,"incMaxCrouch":1.5,"incMaxAir":3,"laserMultLv1":0.9,"laserMultLv2":0.8,"laserMultLv3":0.7,"spreadMult":null,"pellets":null,"patternCoeff":null,"patternRadius":null,"excludeReason":null,"damage":16,"fireRate":11.76,"magNone":20,"magLv1":25,"magLv2":30,"magLv3":35,"magBroken":40,"pageUrl":"https://apexlegends.swiki.jp/index.php?%E3%83%97%E3%83%A9%E3%82%A6%E3%83%A9%E3%83%BC","hopupName":null,"hopupPoints":null,"hopupEffect":null,"hopupBaseDps":null,"hopupEnhancedDps":null},{"name":"R-99","category":"SMG","variant":"single","dps":216,"dpsBoltLv1":null,"dpsBoltLv2":null,"dpsBoltLv3":null,"spreadStand":2,"spreadRun":3,"spreadSprint":5,"spreadCrouch":1.6,"spreadAir":7,"incMaxGround":2,"incMaxCrouch":1.5,"incMaxAir":3,"laserMultLv1":0.9,"laserMultLv2":0.8,"laserMultLv3":0.7,"spreadMult":null,"pellets":null,"patternCoeff":null,"patternRadius":null,"excludeReason":null,"damage":12,"fireRate":18,"magNone":18,"magLv1":21,"magLv2":24,"magLv3":27,"magBroken":33,"pageUrl":"https://apexlegends.swiki.jp/index.php?R-99","hopupName":null,"hopupPoints":null,"hopupEffect":null,"hopupBaseDps":null,"hopupEnhancedDps":null},{"name":"ボルト","category":"SMG","variant":"single","dps":192,"dpsBoltLv1":null,"dpsBoltLv2":null,"dpsBoltLv3":null,"spreadStand":4.125,"spreadRun":4.875,"spreadSprint":5.25,"spreadCrouch":3,"spreadAir":5.625,"incMaxGround":2,"incMaxCrouch":1.5,"incMaxAir":3,"laserMultLv1":0.9,"laserMultLv2":0.8,"laserMultLv3":0.7,"spreadMult":null,"pellets":null,"patternCoeff":null,"patternRadius":null,"excludeReason":null,"damage":16,"fireRate":12,"magNone":20,"magLv1":22,"magLv2":24,"magLv3":27,"magBroken":32,"pageUrl":"https://apexlegends.swiki.jp/index.php?%E3%83%9C%E3%83%AB%E3%83%88","hopupName":"らくがきMOD","hopupPoints":425,"hopupEffect":"カラフルな外観を持ち、武器の取り回し、反動、装弾数を向上をさせる。","hopupBaseDps":null,"hopupEnhancedDps":null},{"name":"ボルト（らくがきMOD）","category":"SMG","variant":"hopup","dps":192,"dpsBoltLv1":null,"dpsBoltLv2":null,"dpsBoltLv3":null,"spreadStand":4.125,"spreadRun":4.875,"spreadSprint":5.25,"spreadCrouch":3,"spreadAir":5.625,"incMaxGround":2,"incMaxCrouch":1.5,"incMaxAir":3,"laserMultLv1":0.9,"laserMultLv2":0.8,"laserMultLv3":0.7,"spreadMult":0.85,"pellets":null,"patternCoeff":null,"patternRadius":null,"excludeReason":null,"damage":16,"fireRate":12,"magNone":22,"magLv1":24,"magLv2":26,"magLv3":29,"magBroken":34,"pageUrl":"https://apexlegends.swiki.jp/index.php?%E3%83%9C%E3%83%AB%E3%83%88","hopupName":"らくがきMOD","hopupPoints":null,"hopupEffect":null,"hopupBaseDps":null,"hopupEnhancedDps":null},{"name":"CAR","category":"SMG","variant":"single","dps":201.5,"dpsBoltLv1":null,"dpsBoltLv2":null,"dpsBoltLv3":null,"spreadStand":2,"spreadRun":3,"spreadSprint":5,"spreadCrouch":1.6,"spreadAir":7,"incMaxGround":2,"incMaxCrouch":1.5,"incMaxAir":3,"laserMultLv1":0.9,"laserMultLv2":0.8,"laserMultLv3":0.7,"spreadMult":null,"pellets":null,"patternCoeff":null,"patternRadius":null,"excludeReason":null,"damage":13,"fireRate":15.5,"magNone":20,"magLv1":23,"magLv2":26,"magLv3":30,"magBroken":36,"pageUrl":"https://apexlegends.swiki.jp/index.php?CAR","hopupName":null,"hopupPoints":null,"hopupEffect":null,"hopupBaseDps":null,"hopupEnhancedDps":null},{"name":"ディヴォーション","category":"LMG","variant":"single","dps":240,"dpsBoltLv1":null,"dpsBoltLv2":null,"dpsBoltLv3":null,"spreadStand":2.5,"spreadRun":3,"spreadSprint":3.5,"spreadCrouch":1.75,"spreadAir":5,"incMaxGround":3.5,"incMaxCrouch":2.5,"incMaxAir":4,"laserMultLv1":null,"laserMultLv2":null,"laserMultLv3":null,"spreadMult":null,"pellets":null,"patternCoeff":null,"patternRadius":null,"excludeReason":null,"damage":16,"fireRate":15,"magNone":36,"magLv1":40,"magLv2":44,"magLv3":48,"magBroken":58,"pageUrl":"https://apexlegends.swiki.jp/index.php?%E3%83%87%E3%82%A3%E3%83%B4%E3%82%A9%E3%83%BC%E3%82%B7%E3%83%A7%E3%83%B3","hopupName":"ターボチャージャー","hopupPoints":425,"hopupEffect":"対応武器のスピンアップ時間を短縮する。","hopupBaseDps":null,"hopupEnhancedDps":null},{"name":"L-スター","category":"LMG","variant":"single","dps":190,"dpsBoltLv1":null,"dpsBoltLv2":null,"dpsBoltLv3":null,"spreadStand":2.5,"spreadRun":3,"spreadSprint":4,"spreadCrouch":2.25,"spreadAir":5,"incMaxGround":1.5,"incMaxCrouch":2.75,"incMaxAir":4,"laserMultLv1":null,"laserMultLv2":null,"laserMultLv3":null,"spreadMult":null,"pellets":null,"patternCoeff":null,"patternRadius":null,"excludeReason":null,"damage":19,"fireRate":10,"magNone":22,"magLv1":24,"magLv2":26,"magLv3":28,"magBroken":null,"pageUrl":"https://apexlegends.swiki.jp/index.php?L-%E3%82%B9%E3%82%BF%E3%83%BC","hopupName":null,"hopupPoints":null,"hopupEffect":null,"hopupBaseDps":null,"hopupEnhancedDps":null},{"name":"スピットファイア","category":"LMG","variant":"single","dps":189,"dpsBoltLv1":null,"dpsBoltLv2":null,"dpsBoltLv3":null,"spreadStand":4.5,"spreadRun":6.5,"spreadSprint":7.5,"spreadCrouch":2.75,"spreadAir":7.5,"incMaxGround":3.5,"incMaxCrouch":2.5,"incMaxAir":4,"laserMultLv1":null,"laserMultLv2":null,"laserMultLv3":null,"spreadMult":null,"pellets":null,"patternCoeff":null,"patternRadius":null,"excludeReason":null,"damage":21,"fireRate":9,"magNone":35,"magLv1":40,"magLv2":45,"magLv3":50,"magBroken":60,"pageUrl":"https://apexlegends.swiki.jp/index.php?%E3%82%B9%E3%83%94%E3%83%83%E3%83%88%E3%83%95%E3%82%A1%E3%82%A4%E3%82%A2","hopupName":null,"hopupPoints":null,"hopupEffect":null,"hopupBaseDps":null,"hopupEnhancedDps":null},{"name":"ランページ","category":"LMG","variant":"single","dps":145,"dpsBoltLv1":null,"dpsBoltLv2":null,"dpsBoltLv3":null,"spreadStand":2.5,"spreadRun":3,"spreadSprint":3.5,"spreadCrouch":1.75,"spreadAir":5,"incMaxGround":3.5,"incMaxCrouch":2.5,"incMaxAir":4,"laserMultLv1":null,"laserMultLv2":null,"laserMultLv3":null,"spreadMult":null,"pellets":null,"patternCoeff":null,"patternRadius":null,"excludeReason":null,"damage":29,"fireRate":5,"magNone":28,"magLv1":32,"magLv2":34,"magLv3":40,"magBroken":48,"pageUrl":"https://apexlegends.swiki.jp/index.php?%E3%83%A9%E3%83%B3%E3%83%9A%E3%83%BC%E3%82%B8","hopupName":null,"hopupPoints":null,"hopupEffect":null,"hopupBaseDps":null,"hopupEnhancedDps":null},{"name":"G7スカウト","category":"マークスマン","variant":"single","dps":135.3,"dpsBoltLv1":null,"dpsBoltLv2":null,"dpsBoltLv3":null,"spreadStand":3,"spreadRun":6.25,"spreadSprint":7.5,"spreadCrouch":2.25,"spreadAir":7,"incMaxGround":3.5,"incMaxCrouch":3,"incMaxAir":4.5,"laserMultLv1":null,"laserMultLv2":null,"laserMultLv3":null,"spreadMult":null,"pellets":null,"patternCoeff":null,"patternRadius":null,"excludeReason":null,"damage":33,"fireRate":4.1,"magNone":10,"magLv1":12,"magLv2":14,"magLv3":16,"magBroken":20,"pageUrl":"https://apexlegends.swiki.jp/index.php?G7%E3%82%B9%E3%82%AB%E3%82%A6%E3%83%88","hopupName":null,"hopupPoints":null,"hopupEffect":null,"hopupBaseDps":null,"hopupEnhancedDps":null},{"name":"トリプルテイク","category":"マークスマン","variant":"single","dps":118.8,"dpsBoltLv1":null,"dpsBoltLv2":null,"dpsBoltLv3":null,"spreadStand":3,"spreadRun":5,"spreadSprint":6,"spreadCrouch":2.25,"spreadAir":7,"incMaxGround":7,"incMaxCrouch":5,"incMaxAir":9,"laserMultLv1":null,"laserMultLv2":null,"laserMultLv3":null,"spreadMult":null,"pellets":null,"patternCoeff":null,"patternRadius":null,"excludeReason":null,"damage":22,"fireRate":1.8,"magNone":6,"magLv1":7,"magLv2":9,"magLv3":10,"magBroken":12,"pageUrl":"https://apexlegends.swiki.jp/index.php?%E3%83%88%E3%83%AA%E3%83%97%E3%83%AB%E3%83%86%E3%82%A4%E3%82%AF","hopupName":null,"hopupPoints":null,"hopupEffect":null,"hopupBaseDps":null,"hopupEnhancedDps":null},{"name":"30-30","category":"マークスマン","variant":"single","dps":117.81,"dpsBoltLv1":null,"dpsBoltLv2":null,"dpsBoltLv3":null,"spreadStand":2.15,"spreadRun":4.45,"spreadSprint":4.95,"spreadCrouch":1.9,"spreadAir":6,"incMaxGround":3.5,"incMaxCrouch":3,"incMaxAir":4.5,"laserMultLv1":null,"laserMultLv2":null,"laserMultLv3":null,"spreadMult":null,"pellets":null,"patternCoeff":null,"patternRadius":null,"excludeReason":null,"damage":51,"fireRate":2.31,"magNone":10,"magLv1":10,"magLv2":10,"magLv3":10,"magBroken":10,"pageUrl":"https://apexlegends.swiki.jp/index.php?30-30","hopupName":"シャッターキャップ","hopupPoints":null,"hopupEffect":"腰だめで撃つと弾が拡散する。","hopupBaseDps":null,"hopupEnhancedDps":null},{"name":"30-30（シャッターキャップ）","category":"マークスマン","variant":"hopup","dps":129.36,"dpsBoltLv1":null,"dpsBoltLv2":null,"dpsBoltLv3":null,"spreadStand":null,"spreadRun":null,"spreadSprint":null,"spreadCrouch":null,"spreadAir":null,"incMaxGround":null,"incMaxCrouch":null,"incMaxAir":null,"laserMultLv1":null,"laserMultLv2":null,"laserMultLv3":null,"spreadMult":null,"pellets":7,"patternCoeff":null,"patternRadius":1.8,"excludeReason":null,"damage":8,"fireRate":2.31,"magNone":10,"magLv1":10,"magLv2":10,"magLv3":10,"magBroken":10,"pageUrl":"https://apexlegends.swiki.jp/index.php?30-30","hopupName":"シャッターキャップ","hopupPoints":null,"hopupEffect":null,"hopupBaseDps":null,"hopupEnhancedDps":null},{"name":"ボセック","category":"マークスマン","variant":"single","dps":88.2,"dpsBoltLv1":null,"dpsBoltLv2":null,"dpsBoltLv3":null,"spreadStand":null,"spreadRun":null,"spreadSprint":null,"spreadCrouch":null,"spreadAir":null,"incMaxGround":null,"incMaxCrouch":null,"incMaxAir":null,"laserMultLv1":null,"laserMultLv2":null,"laserMultLv3":null,"spreadMult":null,"pellets":null,"patternCoeff":null,"patternRadius":null,"excludeReason":"拡散値がチャージレベルで変わるため対象外","damage":35,"fireRate":1.47,"magNone":null,"magLv1":null,"magLv2":null,"magLv3":null,"magBroken":null,"pageUrl":"https://apexlegends.swiki.jp/index.php?%E3%83%9C%E3%82%BB%E3%83%83%E3%82%AF","hopupName":null,"hopupPoints":null,"hopupEffect":null,"hopupBaseDps":null,"hopupEnhancedDps":null},{"name":"チャージライフル","category":"SR","variant":"single","dps":47,"dpsBoltLv1":null,"dpsBoltLv2":null,"dpsBoltLv3":null,"spreadStand":null,"spreadRun":null,"spreadSprint":null,"spreadCrouch":null,"spreadAir":null,"incMaxGround":null,"incMaxCrouch":null,"incMaxAir":null,"laserMultLv1":null,"laserMultLv2":null,"laserMultLv3":null,"spreadMult":null,"pellets":null,"patternCoeff":null,"patternRadius":null,"excludeReason":"腰だめ拡散値がWikiに掲載されていないため対象外","damage":75,"fireRate":0.62,"magNone":6,"magLv1":7,"magLv2":8,"magLv3":9,"magBroken":11,"pageUrl":"https://apexlegends.swiki.jp/index.php?%E3%83%81%E3%83%A3%E3%83%BC%E3%82%B8%E3%83%A9%E3%82%A4%E3%83%95%E3%83%AB","hopupName":"セレクトファイアレシーバー","hopupPoints":450,"hopupEffect":"対応武器で、射撃モードを選択できるようになる。","hopupBaseDps":null,"hopupEnhancedDps":null},{"name":"ロングボウ","category":"SR","variant":"single","dps":78,"dpsBoltLv1":null,"dpsBoltLv2":null,"dpsBoltLv3":null,"spreadStand":8,"spreadRun":10,"spreadSprint":11,"spreadCrouch":6,"spreadAir":10,"incMaxGround":12,"incMaxCrouch":10,"incMaxAir":12,"laserMultLv1":null,"laserMultLv2":null,"laserMultLv3":null,"spreadMult":null,"pellets":null,"patternCoeff":null,"patternRadius":null,"excludeReason":null,"damage":60,"fireRate":1.3,"magNone":6,"magLv1":8,"magLv2":10,"magLv3":12,"magBroken":14,"pageUrl":"https://apexlegends.swiki.jp/index.php?%E3%83%AD%E3%83%B3%E3%82%B0%E3%83%9C%E3%82%A6","hopupName":null,"hopupPoints":null,"hopupEffect":null,"hopupBaseDps":null,"hopupEnhancedDps":null},{"name":"クレーバー","category":"SR","variant":"single","dps":62.5,"dpsBoltLv1":null,"dpsBoltLv2":null,"dpsBoltLv3":null,"spreadStand":8,"spreadRun":10,"spreadSprint":11,"spreadCrouch":6,"spreadAir":10,"incMaxGround":12,"incMaxCrouch":10,"incMaxAir":12,"laserMultLv1":null,"laserMultLv2":null,"laserMultLv3":null,"spreadMult":null,"pellets":null,"patternCoeff":null,"patternRadius":null,"excludeReason":null,"damage":150,"fireRate":0.417,"magNone":4,"magLv1":4,"magLv2":4,"magLv3":4,"magBroken":4,"pageUrl":"https://apexlegends.swiki.jp/index.php?%E3%82%AF%E3%83%AC%E3%83%BC%E3%83%90%E3%83%BC","hopupName":null,"hopupPoints":null,"hopupEffect":null,"hopupBaseDps":null,"hopupEnhancedDps":null},{"name":"センチネル","category":"SR","variant":"single","dps":44,"dpsBoltLv1":null,"dpsBoltLv2":null,"dpsBoltLv3":null,"spreadStand":8,"spreadRun":10,"spreadSprint":11,"spreadCrouch":6,"spreadAir":10,"incMaxGround":12,"incMaxCrouch":10,"incMaxAir":12,"laserMultLv1":null,"laserMultLv2":null,"laserMultLv3":null,"spreadMult":null,"pellets":null,"patternCoeff":null,"patternRadius":null,"excludeReason":null,"damage":70,"fireRate":0.63,"magNone":4,"magLv1":5,"magLv2":6,"magLv3":7,"magBroken":9,"pageUrl":"https://apexlegends.swiki.jp/index.php?%E3%82%BB%E3%83%B3%E3%83%81%E3%83%8D%E3%83%AB","hopupName":null,"hopupPoints":null,"hopupEffect":null,"hopupBaseDps":null,"hopupEnhancedDps":null},{"name":"EVA-8","category":"SG","variant":"single","dps":156.8,"dpsBoltLv1":169.344,"dpsBoltLv2":180.32,"dpsBoltLv3":188.16,"spreadStand":null,"spreadRun":null,"spreadSprint":null,"spreadCrouch":null,"spreadAir":null,"incMaxGround":null,"incMaxCrouch":null,"incMaxAir":null,"laserMultLv1":null,"laserMultLv2":null,"laserMultLv3":null,"spreadMult":null,"pellets":8,"patternCoeff":1.5,"patternRadius":null,"excludeReason":null,"damage":7,"fireRate":2.8,"magNone":8,"magLv1":8,"magLv2":8,"magLv3":8,"magBroken":8,"pageUrl":"https://apexlegends.swiki.jp/index.php?EVA-8","hopupName":"ディスラプター弾","hopupPoints":375,"hopupEffect":"シールドへのダメージが上昇。","hopupBaseDps":null,"hopupEnhancedDps":null},{"name":"EVA-8（ディスラプター）","category":"SG","variant":"hopup","dps":168,"dpsBoltLv1":181.44,"dpsBoltLv2":193.2,"dpsBoltLv3":201.6,"spreadStand":null,"spreadRun":null,"spreadSprint":null,"spreadCrouch":null,"spreadAir":null,"incMaxGround":null,"incMaxCrouch":null,"incMaxAir":null,"laserMultLv1":null,"laserMultLv2":null,"laserMultLv3":null,"spreadMult":null,"pellets":8,"patternCoeff":1.5,"patternRadius":null,"excludeReason":null,"damage":7,"fireRate":2.8,"magNone":8,"magLv1":8,"magLv2":8,"magLv3":8,"magBroken":8,"pageUrl":"https://apexlegends.swiki.jp/index.php?EVA-8","hopupName":"ディスラプター弾","hopupPoints":null,"hopupEffect":null,"hopupBaseDps":156.8,"hopupEnhancedDps":179.2},{"name":"マスティフ","category":"SG","variant":"single","dps":104.5,"dpsBoltLv1":114.95,"dpsBoltLv2":120.175,"dpsBoltLv3":125.4,"spreadStand":null,"spreadRun":null,"spreadSprint":null,"spreadCrouch":null,"spreadAir":null,"incMaxGround":null,"incMaxCrouch":null,"incMaxAir":null,"laserMultLv1":null,"laserMultLv2":null,"laserMultLv3":null,"spreadMult":null,"pellets":5,"patternCoeff":1.1,"patternRadius":null,"excludeReason":null,"damage":19,"fireRate":1.1,"magNone":5,"magLv1":5,"magLv2":5,"magLv3":5,"magBroken":5,"pageUrl":"https://apexlegends.swiki.jp/index.php?%E3%83%9E%E3%82%B9%E3%83%86%E3%82%A3%E3%83%95","hopupName":"エクセキューショナー","hopupPoints":275,"hopupEffect":"敵をノックするとシールドが回復する。","hopupBaseDps":null,"hopupEnhancedDps":null},{"name":"モザンビーク","category":"SG","variant":"single","dps":171,"dpsBoltLv1":179.55,"dpsBoltLv2":186.39,"dpsBoltLv3":193.23,"spreadStand":null,"spreadRun":null,"spreadSprint":null,"spreadCrouch":null,"spreadAir":null,"incMaxGround":null,"incMaxCrouch":null,"incMaxAir":null,"laserMultLv1":null,"laserMultLv2":null,"laserMultLv3":null,"spreadMult":null,"pellets":3,"patternCoeff":1.65,"patternRadius":null,"excludeReason":null,"damage":18,"fireRate":3.17,"magNone":5,"magLv1":5,"magLv2":5,"magLv3":5,"magBroken":5,"pageUrl":"https://apexlegends.swiki.jp/index.php?%E3%83%A2%E3%82%B6%E3%83%B3%E3%83%93%E3%83%BC%E3%82%AF","hopupName":"エクセキューショナー（強）","hopupPoints":null,"hopupEffect":"敵をノックするとシールドが回復する。","hopupBaseDps":null,"hopupEnhancedDps":null},{"name":"モザンビーク（アキンボ）","category":"SG","variant":"akimbo","dps":189,"dpsBoltLv1":198.45,"dpsBoltLv2":206.01,"dpsBoltLv3":213.57,"spreadStand":null,"spreadRun":null,"spreadSprint":null,"spreadCrouch":null,"spreadAir":null,"incMaxGround":null,"incMaxCrouch":null,"incMaxAir":null,"laserMultLv1":null,"laserMultLv2":null,"laserMultLv3":null,"spreadMult":null,"pellets":3,"patternCoeff":1.65,"patternRadius":null,"excludeReason":null,"damage":18,"fireRate":3.5,"magNone":10,"magLv1":10,"magLv2":10,"magLv3":10,"magBroken":10,"pageUrl":"https://apexlegends.swiki.jp/index.php?%E3%83%A2%E3%82%B6%E3%83%B3%E3%83%93%E3%83%BC%E3%82%AF","hopupName":null,"hopupPoints":null,"hopupEffect":null,"hopupBaseDps":null,"hopupEnhancedDps":null},{"name":"ピースキーパー","category":"SG","variant":"single","dps":72.6,"dpsBoltLv1":78.33625277782966,"dpsBoltLv2":83.32070575250935,"dpsBoltLv3":86.01010712340374,"spreadStand":null,"spreadRun":null,"spreadSprint":null,"spreadCrouch":null,"spreadAir":null,"incMaxGround":null,"incMaxCrouch":null,"incMaxAir":null,"laserMultLv1":null,"laserMultLv2":null,"laserMultLv3":null,"spreadMult":null,"pellets":9,"patternCoeff":1.7,"patternRadius":null,"excludeReason":null,"damage":11,"fireRate":0.73,"magNone":5,"magLv1":5,"magLv2":5,"magLv3":5,"magBroken":5,"pageUrl":"https://apexlegends.swiki.jp/index.php?%E3%83%94%E3%83%BC%E3%82%B9%E3%82%AD%E3%83%BC%E3%83%91%E3%83%BC","hopupName":"エクセキューショナー","hopupPoints":275,"hopupEffect":"敵をノックするとシールドが回復する。","hopupBaseDps":null,"hopupEnhancedDps":null},{"name":"RE-45","category":"ピストル","variant":"single","dps":192,"dpsBoltLv1":null,"dpsBoltLv2":null,"dpsBoltLv3":null,"spreadStand":3,"spreadRun":3.6,"spreadSprint":5,"spreadCrouch":1.6,"spreadAir":7,"incMaxGround":2,"incMaxCrouch":1.5,"incMaxAir":3,"laserMultLv1":null,"laserMultLv2":null,"laserMultLv3":null,"spreadMult":null,"pellets":null,"patternCoeff":null,"patternRadius":null,"excludeReason":null,"damage":16,"fireRate":12,"magNone":15,"magLv1":18,"magLv2":21,"magLv3":24,"magBroken":30,"pageUrl":"https://apexlegends.swiki.jp/index.php?RE-45","hopupName":null,"hopupPoints":null,"hopupEffect":null,"hopupBaseDps":null,"hopupEnhancedDps":null},{"name":"P2020","category":"ピストル","variant":"single","dps":168,"dpsBoltLv1":null,"dpsBoltLv2":null,"dpsBoltLv3":null,"spreadStand":4.4,"spreadRun":10,"spreadSprint":13,"spreadCrouch":3,"spreadAir":16,"incMaxGround":0,"incMaxCrouch":0,"incMaxAir":0,"laserMultLv1":0.9,"laserMultLv2":0.8,"laserMultLv3":0.7,"spreadMult":null,"pellets":null,"patternCoeff":null,"patternRadius":null,"excludeReason":null,"damage":24,"fireRate":7,"magNone":9,"magLv1":10,"magLv2":11,"magLv3":12,"magBroken":15,"pageUrl":"https://apexlegends.swiki.jp/index.php?P2020","hopupName":"ハンマーポイント弾","hopupPoints":425,"hopupEffect":"シールドを持たない敵へのダメージが上昇。","hopupBaseDps":null,"hopupEnhancedDps":null},{"name":"P2020（アキンボ）","category":"ピストル","variant":"akimbo","dps":192,"dpsBoltLv1":null,"dpsBoltLv2":null,"dpsBoltLv3":null,"spreadStand":4.4,"spreadRun":10,"spreadSprint":13,"spreadCrouch":3,"spreadAir":16,"incMaxGround":0,"incMaxCrouch":0,"incMaxAir":0,"laserMultLv1":0.9,"laserMultLv2":0.8,"laserMultLv3":0.7,"spreadMult":null,"pellets":null,"patternCoeff":null,"patternRadius":null,"excludeReason":null,"damage":24,"fireRate":8,"magNone":18,"magLv1":20,"magLv2":22,"magLv3":24,"magBroken":30,"pageUrl":"https://apexlegends.swiki.jp/index.php?P2020","hopupName":null,"hopupPoints":null,"hopupEffect":null,"hopupBaseDps":null,"hopupEnhancedDps":null},{"name":"P2020（ハンマーポイント）","category":"ピストル","variant":"hopup","dps":175,"dpsBoltLv1":null,"dpsBoltLv2":null,"dpsBoltLv3":null,"spreadStand":4.4,"spreadRun":10,"spreadSprint":13,"spreadCrouch":3,"spreadAir":16,"incMaxGround":0,"incMaxCrouch":0,"incMaxAir":0,"laserMultLv1":0.9,"laserMultLv2":0.8,"laserMultLv3":0.7,"spreadMult":null,"pellets":null,"patternCoeff":null,"patternRadius":null,"excludeReason":null,"damage":24,"fireRate":7,"magNone":9,"magLv1":10,"magLv2":11,"magLv3":12,"magBroken":15,"pageUrl":"https://apexlegends.swiki.jp/index.php?P2020","hopupName":"ハンマーポイント弾","hopupPoints":null,"hopupEffect":null,"hopupBaseDps":168,"hopupEnhancedDps":182},{"name":"P2020（アキンボ＋ハンマーポイント）","category":"ピストル","variant":"akimbo-hopup","dps":200,"dpsBoltLv1":null,"dpsBoltLv2":null,"dpsBoltLv3":null,"spreadStand":4.4,"spreadRun":10,"spreadSprint":13,"spreadCrouch":3,"spreadAir":16,"incMaxGround":0,"incMaxCrouch":0,"incMaxAir":0,"laserMultLv1":0.9,"laserMultLv2":0.8,"laserMultLv3":0.7,"spreadMult":null,"pellets":null,"patternCoeff":null,"patternRadius":null,"excludeReason":null,"damage":24,"fireRate":8,"magNone":18,"magLv1":20,"magLv2":22,"magLv3":24,"magBroken":30,"pageUrl":"https://apexlegends.swiki.jp/index.php?P2020","hopupName":"ハンマーポイント弾","hopupPoints":null,"hopupEffect":null,"hopupBaseDps":192,"hopupEnhancedDps":208},{"name":"ウィングマン","category":"ピストル","variant":"single","dps":126,"dpsBoltLv1":null,"dpsBoltLv2":null,"dpsBoltLv3":null,"spreadStand":2.4,"spreadRun":3,"spreadSprint":4,"spreadCrouch":1.5,"spreadAir":6,"incMaxGround":4.5,"incMaxCrouch":3,"incMaxAir":4.5,"laserMultLv1":null,"laserMultLv2":null,"laserMultLv3":null,"spreadMult":null,"pellets":null,"patternCoeff":null,"patternRadius":null,"excludeReason":null,"damage":45,"fireRate":2.8,"magNone":5,"magLv1":6,"magLv2":7,"magLv3":8,"magBroken":10,"pageUrl":"https://apexlegends.swiki.jp/index.php?%E3%82%A6%E3%82%A3%E3%83%B3%E3%82%B0%E3%83%9E%E3%83%B3","hopupName":null,"hopupPoints":null,"hopupEffect":null,"hopupBaseDps":null,"hopupEnhancedDps":null},{"name":"ウィングマン（アキンボ）","category":"ピストル","variant":"akimbo","dps":168.8,"dpsBoltLv1":null,"dpsBoltLv2":null,"dpsBoltLv3":null,"spreadStand":2.4,"spreadRun":3,"spreadSprint":4,"spreadCrouch":1.5,"spreadAir":6,"incMaxGround":4.5,"incMaxCrouch":3,"incMaxAir":4.5,"laserMultLv1":null,"laserMultLv2":null,"laserMultLv3":null,"spreadMult":null,"pellets":null,"patternCoeff":null,"patternRadius":null,"excludeReason":null,"damage":45,"fireRate":3.75,"magNone":10,"magLv1":12,"magLv2":14,"magLv3":16,"magBroken":20,"pageUrl":"https://apexlegends.swiki.jp/index.php?%E3%82%A6%E3%82%A3%E3%83%B3%E3%82%B0%E3%83%9E%E3%83%B3","hopupName":null,"hopupPoints":null,"hopupEffect":null,"hopupBaseDps":null,"hopupEnhancedDps":null}]};
+
+      var POSTURES = [
+        { key: "stand", label: "静止" },
+        { key: "run", label: "走り" },
+        { key: "sprint", label: "スプリント" },
+        { key: "crouch", label: "しゃがみ" },
+        { key: "air", label: "空中" }
+      ];
+      var LASER_LEVELS = [
+        { key: 0, label: "なし" }, { key: 1, label: "Lv1" },
+        { key: 2, label: "Lv2" }, { key: 3, label: "Lv3" }
+      ];
+      var MAG_LEVELS = [
+        { key: "none", label: "無" }, { key: "lv1", label: "Lv1" },
+        { key: "lv2", label: "Lv2" }, { key: "lv3", label: "Lv3" },
+        { key: "broken", label: "破損" }
+      ];
+      var CATEGORY_ORDER = ["AR", "SMG", "LMG", "マークスマン", "SR", "ピストル", "SG"];
+      var CATEGORY_LABEL = {
+        AR: "アサルトライフル", SMG: "サブマシンガン", LMG: "ライトマシンガン",
+        "マークスマン": "マークスマン", SR: "スナイパーライフル",
+        "ピストル": "ピストル", SG: "ショットガン"
+      };
+      var PALETTE = [
+        "#e03a2f", "#2f7fe0", "#2fae5f", "#e08a2f", "#8a4fe0", "#e04f9a",
+        "#17a8b8", "#b8a017", "#5f7fe0", "#e05f2f", "#3fae8a", "#c22f6e",
+        "#7a9a2f", "#4f5fe0", "#d94f2f", "#2f9ae0", "#9a4fe0", "#e0b82f",
+        "#2fe08a", "#e02f7a", "#6e8a17", "#175fb8", "#b84f17", "#17b87a",
+        "#8a2f4f", "#2f4f8a", "#a85f17", "#4f8a2f",
+        "#e02f2f", "#2f6ee0", "#57b82f", "#b82fd9", "#d97a2f", "#2fd9c2",
+        "#7a2fd9", "#d92f57", "#4fb82f", "#2f57d9", "#c2d92f", "#d92f8a"
+      ];
+      var DEFAULT_PRESET = [
+        "R-99", "CAR", "オルタネーター", "ボルト",
+        "フラットライン", "R-301", "ディヴォーション", "RE-45",
+        "EVA-8", "EVA-8（ディスラプター）", "モザンビーク（アキンボ）",
+        "P2020（アキンボ）", "P2020（アキンボ＋ハンマーポイント）"
+      ];
+      // Shotgun pellet-pattern base radii (degrees): model premises, as in
+      // the hip-fire DPS graph. Pattern radius = coefficient x base x scale.
+      var SG_PATTERN_BASE_RADIUS = {
+        "EVA-8": 1.2, "マスティフ": 2.5, "モザンビーク": 1.2, "ピースキーパー": 1.7
+      };
+
+      var state = {
+        posture: "stand", spreadMode: "max", laserLevel: 0, magLevel: "none",
+        angleMode: "half", targetW: 0.6, targetH: 1.8, sgScale: 1,
+        maxDist: 30, cursor: 10, selected: null
+      };
+      var data = null; // { asOf, sourceUrl, attachmentUrl, weapons, source: "local"|"shared"|"snapshot" }
+
+      function esc(s) {
+        return String(s == null ? "" : s)
+          .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+      function fmt(n, digits) { return Number(n).toFixed(digits == null ? 0 : digits); }
+      function fmtTrim(n) { return String(Math.round(n * 100) / 100); }
+      function normalizeCategory(c) {
+        return String(c || "").replace("ﾏｰｸｽﾏﾝ", "マークスマン").replace("ﾋﾟｽﾄﾙ", "ピストル");
+      }
+      function isPattern(w) { return w.patternCoeff != null || w.patternRadius != null; }
+      function enhancedLabel(w) {
+        return (w.hopupName === "ディスラプター弾" || w.name.indexOf("ディスラプター") >= 0)
+          ? "対シールド" : "体力";
+      }
+      function isHalfHalf(w) {
+        return w.name.indexOf("ディスラプター") >= 0 || w.name.indexOf("ハンマーポイント") >= 0;
+      }
+      function pelletsOf(w) {
+        if (w.pellets != null) return w.pellets;
+        if (w.name === "トリプルテイク") return 3;
+        return 1;
+      }
+      /**
+       * Damage per unit of ammo consumed.
+       * - Disruptor/hammerpoint: effective DPS (half normal / half enhanced)
+       *   divided by fire rate.
+       * - Otherwise basic damage x pellets (shotguns, triple take x3,
+       *   shatter caps x7). Alternator double-tap consumes 2 ammo per
+       *   trigger pull, so its per-ammo damage is the listed 14 as-is.
+       */
+      function perAmmoDamage(w) {
+        if (isHalfHalf(w) && w.dps != null && w.fireRate) return w.dps / w.fireRate;
+        if (w.damage != null) return w.damage * pelletsOf(w);
+        if (w.dps != null && w.fireRate) return w.dps / w.fireRate;
+        return null;
+      }
+      function rawMagOf(w, level) {
+        var v = level === "none" ? w.magNone
+          : level === "lv1" ? w.magLv1
+          : level === "lv2" ? w.magLv2
+          : level === "lv3" ? w.magLv3
+          : w.magBroken;
+        return v == null ? null : v;
+      }
+      // Some weapons have no broken-magazine count on their page
+      // (Hemlok lists only 無/1/2/3; L-STAR lists its overheat shot
+      // limit for 無〜Lv3): magBroken is null for them, and the Lv3
+      // count stands in when 破損 is selected.
+      function magOf(w, level) {
+        var v = rawMagOf(w, level);
+        if (v == null && level === "broken") v = rawMagOf(w, "lv3");
+        return v;
+      }
+      /** One-magazine total damage at the chosen magazine level. */
+      function magTotal(w, level) {
+        var per = perAmmoDamage(w);
+        var mag = magOf(w, level || state.magLevel);
+        if (per == null || mag == null) return null;
+        return per * mag;
+      }
+      function laserMultOf(w, level) {
+        if (!level) return 1;
+        var m = level === 1 ? w.laserMultLv1 : level === 2 ? w.laserMultLv2 : w.laserMultLv3;
+        return m == null ? 1 : m;
+      }
+      function thetaOf(w, posture, mode, sgScale, laserLevel) {
+        if (w.patternRadius != null) return w.patternRadius * sgScale;
+        if (w.patternCoeff != null) {
+          var baseName = w.name.replace(/（.*）$/, "");
+          var baseRadius = SG_PATTERN_BASE_RADIUS[baseName];
+          if (baseRadius == null) baseRadius = 1.5;
+          return w.patternCoeff * baseRadius * sgScale;
+        }
+        var base = posture === "stand" ? w.spreadStand
+          : posture === "run" ? w.spreadRun
+          : posture === "sprint" ? w.spreadSprint
+          : posture === "crouch" ? w.spreadCrouch
+          : w.spreadAir;
+        if (base == null) return null;
+        var incMax = mode === "base" ? 0
+          : posture === "crouch" ? w.incMaxCrouch
+          : posture === "air" ? w.incMaxAir
+          : w.incMaxGround;
+        return (base + (incMax || 0)) * laserMultOf(w, laserLevel || 0) * (w.spreadMult == null ? 1 : w.spreadMult);
+      }
+      function hitProbability(r, width, height) {
+        if (r <= 0) return 1;
+        var halfW = Math.min(r, width / 2);
+        var steps = 100, area = 0, i, x, diskHeight, overlap, weight;
+        for (i = 0; i <= steps; i++) {
+          x = -halfW + (2 * halfW * i) / steps;
+          diskHeight = 2 * Math.sqrt(Math.max(0, r * r - x * x));
+          overlap = Math.min(diskHeight, height);
+          weight = (i === 0 || i === steps) ? 0.5 : 1;
+          area += weight * overlap;
+        }
+        area *= (2 * halfW) / steps;
+        return Math.min(1, area / (Math.PI * r * r));
+      }
+      /** Hip-fire one-magazine theoretical firepower at a distance. */
+      function theoryValue(w, distance) {
+        var total = magTotal(w);
+        if (total == null) return null;
+        var theta = thetaOf(w, state.posture, state.spreadMode, state.sgScale, state.laserLevel);
+        if (theta == null) return null;
+        var halfAngle = (isPattern(w) || state.angleMode === "half") ? theta : theta / 2;
+        var r = distance * Math.tan(halfAngle * Math.PI / 180);
+        return total * hitProbability(r, state.targetW, state.targetH);
+      }
+
+      function usableWeapons() {
+        return data.weapons.filter(function (w) { return w.excludeReason == null; });
+      }
+      function colorMap() {
+        var map = {};
+        usableWeapons().forEach(function (w, i) { map[w.name] = PALETTE[i % PALETTE.length]; });
+        return map;
+      }
+      function effectiveSelected() {
+        if (state.selected) return state.selected;
+        var set = {};
+        usableWeapons().forEach(function (w) {
+          if (DEFAULT_PRESET.indexOf(w.name) >= 0) set[w.name] = true;
+        });
+        return set;
+      }
+      function selectedWeapons() {
+        var sel = effectiveSelected();
+        return usableWeapons().filter(function (w) { return sel[w.name]; });
+      }
+      function magLabel(key) {
+        for (var i = 0; i < MAG_LEVELS.length; i++) {
+          if (MAG_LEVELS[i].key === key) return MAG_LEVELS[i].label;
+        }
+        return key;
+      }
+
+      // ---------- rendering ----------
+      function segmented(label, options, value, onChange) {
+        var wrap = document.createElement("div");
+        wrap.className = "seg";
+        var lab = document.createElement("span");
+        lab.className = "seg-label";
+        lab.textContent = label;
+        wrap.appendChild(lab);
+        var group = document.createElement("div");
+        group.className = "seg-group";
+        options.forEach(function (opt) {
+          var btn = document.createElement("button");
+          btn.type = "button";
+          btn.textContent = opt.label;
+          btn.setAttribute("aria-pressed", String(opt.key === value));
+          btn.addEventListener("click", function () { onChange(opt.key); });
+          group.appendChild(btn);
+        });
+        wrap.appendChild(group);
+        return wrap;
+      }
+
+      function renderControls() {
+        var row1 = document.getElementById("controls-1");
+        var row2 = document.getElementById("controls-2");
+        row1.innerHTML = ""; row2.innerHTML = "";
+        row1.appendChild(segmented("姿勢", POSTURES, state.posture, function (v) {
+          state.posture = v; renderAll();
+        }));
+        row1.appendChild(segmented("拡散値", [
+          { key: "base", label: "基礎値（初弾）" },
+          { key: "max", label: "連射最大" }
+        ], state.spreadMode, function (v) { state.spreadMode = v; renderAll(); }));
+        row1.appendChild(segmented("横軸", [15, 30, 50].map(function (n) {
+          return { key: n, label: n + "m" };
+        }), state.maxDist, function (v) {
+          state.maxDist = v;
+          state.cursor = Math.min(state.cursor, v);
+          renderAll();
+        }));
+        row2.appendChild(segmented("マガジン", MAG_LEVELS, state.magLevel, function (v) {
+          state.magLevel = v; renderAll();
+        }));
+        row2.appendChild(segmented("レーザーサイト（SMG・P2020）", LASER_LEVELS, state.laserLevel, function (v) {
+          state.laserLevel = v; renderAll();
+        }));
+      }
+
+      function renderChart() {
+        var wrap = document.getElementById("chart-wrap");
+        var cond = document.getElementById("chart-cond");
+        var postureLabel = "";
+        POSTURES.forEach(function (p) { if (p.key === state.posture) postureLabel = p.label; });
+        cond.textContent = postureLabel + "・" + (state.spreadMode === "max" ? "連射最大" : "基礎値")
+          + "・マガジン" + magLabel(state.magLevel)
+          + (state.laserLevel > 0 ? "・レーザーLv" + state.laserLevel : "");
+        var weapons = selectedWeapons();
+        if (weapons.length === 0) {
+          wrap.innerHTML = '<p class="empty">下の武器チップから比較したい武器を選んでください。</p>';
+          return;
+        }
+        var colors = colorMap();
+        var width = Math.max(300, wrap.clientWidth || 800);
+        var height = width < 560 ? 320 : 380;
+        var padL = 52, padR = 14, padT = 16, padB = 30;
+        var plotW = width - padL - padR, plotH = height - padT - padB;
+        var maxTotal = 0;
+        weapons.forEach(function (w) {
+          var t = magTotal(w);
+          if (t != null && t > maxTotal) maxTotal = t;
+        });
+        var rawStep = Math.max(50, maxTotal / 5);
+        var steps = [50, 100, 200, 250, 500, 1000, 2000];
+        var yStep = steps[steps.length - 1];
+        for (var i = 0; i < steps.length; i++) {
+          if (rawStep <= steps[i]) { yStep = steps[i]; break; }
+        }
+        var yMax = Math.max(yStep, Math.ceil(maxTotal / yStep) * yStep);
+        function x(d) { return padL + (d / state.maxDist) * plotW; }
+        function y(v) { return padT + plotH - (v / yMax) * plotH; }
+        var svg = [];
+        svg.push('<svg id="chart" width="' + width + '" height="' + height + '" viewBox="0 0 ' + width + " " + height + '" role="img" aria-label="交戦距離ごとの腰だめワンマガジン理論火力">');
+        var v, d;
+        for (v = 0; v <= yMax + 1e-9; v += yStep) {
+          svg.push('<line x1="' + padL + '" y1="' + y(v) + '" x2="' + (width - padR) + '" y2="' + y(v) + '" stroke="var(--border)" stroke-dasharray="3 5" />');
+          svg.push('<text x="' + (padL - 6) + '" y="' + (y(v) + 4) + '" text-anchor="end" font-size="11" fill="var(--dim)" font-family="ui-monospace, monospace">' + fmt(v) + "</text>");
+        }
+        for (d = 0; d <= state.maxDist + 1e-9; d += 5) {
+          svg.push('<line x1="' + x(d) + '" y1="' + padT + '" x2="' + x(d) + '" y2="' + (padT + plotH) + '" stroke="var(--border)" stroke-dasharray="3 5" />');
+          svg.push('<text x="' + x(d) + '" y="' + (height - 8) + '" text-anchor="middle" font-size="11" fill="var(--dim)" font-family="ui-monospace, monospace">' + d + "m</text>");
+        }
+        svg.push('<line x1="' + padL + '" y1="' + (padT + plotH) + '" x2="' + (width - padR) + '" y2="' + (padT + plotH) + '" stroke="var(--border)" />');
+        svg.push('<line x1="' + padL + '" y1="' + padT + '" x2="' + padL + '" y2="' + (padT + plotH) + '" stroke="var(--border)" />');
+        weapons.forEach(function (w) {
+          var pts = [];
+          for (var dist = 0; dist <= state.maxDist + 1e-9; dist += 0.5) {
+            var val = theoryValue(w, dist);
+            if (val != null) pts.push(x(dist).toFixed(1) + "," + y(val).toFixed(1));
+          }
+          if (pts.length) {
+            svg.push('<polyline fill="none" stroke="' + colors[w.name] + '" stroke-width="2.2" stroke-linejoin="round" points="' + pts.join(" ") + '"><title>' + esc(w.name) + "</title></polyline>");
+          }
+        });
+        var cx = x(state.cursor);
+        svg.push('<line x1="' + cx + '" y1="' + padT + '" x2="' + cx + '" y2="' + (padT + plotH) + '" stroke="var(--accent)" stroke-dasharray="4 3" />');
+        svg.push('<text x="' + Math.min(cx + 5, width - padR - 34) + '" y="' + (padT + 12) + '" font-size="11" fill="var(--accent)" font-family="ui-monospace, monospace">' + fmt(state.cursor, 1) + "m</text>");
+        svg.push("</svg>");
+        wrap.innerHTML = svg.join("");
+        var chart = document.getElementById("chart");
+        function setCursorFromEvent(e) {
+          var rect = chart.getBoundingClientRect();
+          var px = (e.clientX - rect.left) * (width / rect.width);
+          var dist = ((px - padL) / plotW) * state.maxDist;
+          dist = Math.round(Math.max(0, Math.min(state.maxDist, dist)) * 2) / 2;
+          if (dist !== state.cursor) {
+            state.cursor = dist;
+            renderChart(); renderRanking(); syncCursorInput();
+          }
+        }
+        chart.addEventListener("pointerdown", function (e) { setCursorFromEvent(e); });
+        chart.addEventListener("pointermove", function (e) {
+          if (e.buttons > 0) setCursorFromEvent(e);
+        });
+      }
+
+      function syncCursorInput() {
+        var input = document.getElementById("cursor");
+        input.max = state.maxDist;
+        input.value = state.cursor;
+        document.getElementById("cursor-val").textContent = fmt(state.cursor, 1) + " m";
+      }
+
+      function renderRanking() {
+        var section = document.getElementById("ranking-section");
+        var colors = colorMap();
+        var rows = selectedWeapons().map(function (w) {
+          return {
+            weapon: w,
+            theta: thetaOf(w, state.posture, state.spreadMode, state.sgScale, state.laserLevel),
+            value: theoryValue(w, state.cursor),
+            total: magTotal(w),
+            mag: magOf(w, state.magLevel)
+          };
+        }).filter(function (r) { return r.value != null; })
+          .sort(function (a, b) { return b.value - a.value; });
+        if (rows.length === 0) { section.innerHTML = ""; return; }
+        var max = rows[0].value || 1;
+        var html = "<h2>" + fmt(state.cursor, 1) + "m での腰だめワンマガジン理論火力</h2><ol class=\"ranking\">";
+        rows.forEach(function (r, i) {
+          var hit = r.total ? (r.value / r.total) * 100 : 0;
+          html += "<li>"
+            + '<span class="rank-num mono">' + (i + 1) + "</span>"
+            + '<span class="dot" style="background:' + colors[r.weapon.name] + '"></span>'
+            + '<span class="rank-name">' + esc(r.weapon.name) + "</span>"
+            + '<span class="bar-track"><span class="bar-fill" style="width:' + (r.value / max * 100) + "%;background:" + colors[r.weapon.name] + '"></span></span>'
+            + '<span class="rank-val mono">' + fmt(r.value) + "</span>"
+            + '<span class="rank-sub mono">総火力' + fmt(r.total || 0) + "（" + (r.mag == null ? "-" : r.mag) + "発） / 命中" + fmt(hit) + "% / θ" + (r.theta == null ? "-" : fmt(r.theta, 2)) + "°</span>"
+            + "</li>";
+        });
+        html += "</ol>";
+        section.innerHTML = html;
+      }
+
+      function renderPicker() {
+        var section = document.getElementById("picker-section");
+        var colors = colorMap();
+        var sel = effectiveSelected();
+        var usable = usableWeapons();
+        var html = '<div class="preset-row"><h2>比較する武器</h2>';
+        html += '<button type="button" class="preset-btn" data-preset="default">近距離定番</button>';
+        ["SMG", "AR", "LMG", "ピストル", "SG", "マークスマン", "SR"].forEach(function (cat) {
+          html += '<button type="button" class="preset-btn" data-preset="cat:' + esc(cat) + '">' + esc(CATEGORY_LABEL[cat] || cat) + "</button>";
+        });
+        html += '<button type="button" class="preset-btn" data-preset="akimbo">アキンボ</button>';
+        html += '<button type="button" class="preset-btn" data-preset="hopup">ホップアップ</button>';
+        html += '<button type="button" class="preset-btn" data-preset="all">全て</button>';
+        html += '<button type="button" class="preset-btn" data-preset="clear">クリア</button></div>';
+        CATEGORY_ORDER.forEach(function (cat) {
+          var list = usable.filter(function (w) { return w.category === cat; });
+          if (!list.length) return;
+          html += '<div class="cat-block"><h3>' + esc(CATEGORY_LABEL[cat] || cat) + '</h3><div class="chips">';
+          list.forEach(function (w) {
+            var active = !!sel[w.name];
+            html += '<button type="button" class="chip" data-weapon="' + esc(w.name) + '" aria-pressed="' + active + '" style="'
+              + (active
+                ? "border-color:" + colors[w.name] + ";background:var(--surface-alt);color:var(--text);font-weight:600"
+                : "")
+              + '"><span class="dot" style="background:' + colors[w.name] + ";opacity:" + (active ? 1 : 0.35) + '"></span>'
+              + esc(w.name) + "</button>";
+          });
+          html += "</div></div>";
+        });
+        section.innerHTML = html;
+        section.querySelectorAll("[data-preset]").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            var key = btn.getAttribute("data-preset");
+            var next = {};
+            usable.forEach(function (w) {
+              var on = false;
+              if (key === "default") on = DEFAULT_PRESET.indexOf(w.name) >= 0;
+              else if (key === "all") on = true;
+              else if (key === "clear") on = false;
+              else if (key === "akimbo") on = String(w.variant || "").indexOf("akimbo") === 0;
+              else if (key === "hopup") on = String(w.variant || "").indexOf("hopup") >= 0;
+              else if (key.indexOf("cat:") === 0) on = w.category === key.slice(4);
+              if (on) next[w.name] = true;
+            });
+            state.selected = next;
+            renderAll();
+          });
+        });
+        section.querySelectorAll("[data-weapon]").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            var name = btn.getAttribute("data-weapon");
+            var next = {};
+            var cur = effectiveSelected();
+            Object.keys(cur).forEach(function (k) { next[k] = true; });
+            if (next[name]) delete next[name]; else next[name] = true;
+            state.selected = next;
+            renderAll();
+          });
+        });
+      }
+
+      function laserMults() {
+        var sample = null;
+        usableWeapons().forEach(function (w) {
+          if (!sample && w.category === "SMG" && w.laserMultLv1 != null) sample = w;
+        });
+        return sample
+          ? [sample.laserMultLv1, sample.laserMultLv2, sample.laserMultLv3]
+          : [null, null, null];
+      }
+
+      function renderModel() {
+        var mults = laserMults();
+        function m(i) { return mults[i] == null ? "-" : fmt(mults[i], 2); }
+        document.getElementById("model-text").innerHTML =
+          "<p>腰だめワンマガジン理論火力 = 1マガジン総ダメージ × 命中率。"
+          + "1マガジン総ダメージ = 弾薬1消費あたりのダメージ × 装填数で、装填数は上の「マガジン」切替"
+          + "（無 / Lv1 / Lv2 / Lv3 / 破損）で選んだレベルの値を使います。"
+          + "距離 d での拡散円の半径 r = d × tan(θ)（θ = 腰だめ拡散値）とし、"
+          + "弾が拡散円内に一様に散らばって人型ターゲットの中心を狙う前提で、"
+          + "命中率 = 拡散円とターゲット矩形の重なり面積 ÷ 拡散円の面積 として計算しています。"
+          + "拡散円がターゲットより小さい距離では命中率100%で理論火力 = 1マガジン総ダメージになり、"
+          + "離れるほど下がります。反動・移動する敵・ヘッドショット・リロード時間は含みません。"
+          + "ターゲット寸法はモデル上の前提値で、ゲーム内の当たり判定の実測値ではありません。</p>"
+          + "<p>弾薬1消費あたりのダメージは、ショットガンはペレット合計"
+          + "（例: EVA-8は7×8=56/発）、トリプルテイクは3ペレット合計、"
+          + "30-30（シャッターキャップ）は7ペレット合計です。"
+          + "オルタネーター（ダブルタップ）は1トリガーで弾薬を2消費するため、"
+          + "弾薬1消費あたり14として計算し、総量を2倍にはしません。"
+          + "ディスラプター弾・ハンマーポイント弾は、普通の弾と強化された弾を半分ずつ当てる"
+          + "イメージとして、実効DPS（通常DPSと強化DPSの平均）を連射速度で割って"
+          + "弾薬1消費あたりに換算します。"
+          + "装填数は、アキンボ武器は2丁分（2倍）、らくがきMOD行は装弾数+2を加算済み、"
+          + "マガジンアタッチメントのない武器（ショットガン、30-30、クレーバーなど）は"
+          + "全レベル同値です。L-スターは個別ページに装填数の記載がないため、"
+          + "発射限界（オーバーヒート）までの発射数（無22 / Lv1 24 / Lv2 26 / Lv3 28）を"
+          + "1マガジン相当として扱います。ヘムロック（装填数は無/1/2/3の4値のみ）と"
+          + "L-スターは個別ページに破損時の記載がないため、「破損」を選んだときは"
+          + "Lv3の値で代用します。</p>"
+          + "<p>ショットガンは個別ページに拡散等表がなく「拡散は無効化されており常時0」で、"
+          + "ペレットは固定パターンで飛びます。そのためパターン半径θ = "
+          + "散弾パターンデフォルト係数（個別ページ記載）× 武器ごとの基準半径"
+          + "（EVA-8・モザンビーク1.2°、マスティフ2.5°、ピースキーパー1.7°）"
+          + "として、ペレットが半径θの円内に一様に散らばる前提で同じ式に乗せています。"
+          + "基準半径は個別ページに角度の記載がないためのモデル前提値で実測値ではなく、"
+          + "下の「散弾パターン倍率」で一括調整できます。姿勢・連射による拡散増加は"
+          + "ショットガンには適用されず、ADS時の収束やチョークも含みません。"
+          + "アキンボ武器（P2020・モザンビーク・ウィングマン）は、腰だめ拡散・散弾パターンは"
+          + "シングル時と同じ値として扱います。"
+          + "ショットガンボルトは連射速度のみを変えるため、1マガジンの総火力には影響しません。"
+          + "そのためこのグラフにはボルトLvの選択は置いていません。</p>"
+          + "<p>レーザーサイト（SMGとP2020）は、アタッチメントページ記載のレベル別倍率"
+          + "（Lv1 x" + m(0) + " / Lv2 x" + m(1) + " / Lv3 x" + m(2) + "）を"
+          + "拡散基礎値・射撃増加量・増加量最大のすべてに掛けます。"
+          + "P2020のアキンボ＋レーザーサイトの数値は個別ページに記載がないため、"
+          + "アキンボ行（ハンマーポイント併用行を含む）にもアキンボでないP2020と"
+          + "同じ倍率を適用します。移動による拡散の増加・回復速度への効果はこのモデルには含みません。"
+          + "レベル別装填数とレベル別拡散値は下の表にまとめています。</p>"
+          + "<p>ホップアップは各個別ページのホップアップ節で展開表示されている"
+          + "現在のものだけを対象とし、折りたたまれた過去のホップアップは含みません。"
+          + "1マガジン総ダメージや腰だめ拡散が変わるものは別行としてグラフ・順位表・武器データに"
+          + "追加しています。ダブルタップトリガーは拡散を通常時と同じとして扱います"
+          + "（左右のバレルから同時に発射されて中央に飛ばない点はモデルに含みません）。"
+          + "らくがきMODの腰撃ち精度+N%は拡散値x(1−N/100)として解釈し、装弾数+2も加算しています。"
+          + "シャッターキャップは腰だめで散弾になるため、ペレットが"
+          + "パターン半径1.8°の円内に一様に散らばる前提でショットガンと"
+          + "同じ式に乗せます（個別ページに角度の記載がないためのモデル"
+          + "前提値で、「散弾パターン倍率」で調整できます）。"
+          + "ターボチャージャー（スピンアップ短縮）やエクセキューショナー"
+          + "（ノック時のシールド回復）のように総火力・腰だめ拡散が変わらない"
+          + "ホップアップは別行を作らず、下のホップアップ表にのみ掲載します。</p>";
+
+        var sliders = document.getElementById("sliders");
+        sliders.innerHTML = "";
+        function sliderField(id, label, value, min, max, step, unit, digits, onChange) {
+          var wrap = document.createElement("div");
+          wrap.className = "slider-field";
+          var lab = document.createElement("label");
+          lab.htmlFor = id; lab.textContent = label;
+          var input = document.createElement("input");
+          input.type = "range"; input.id = id;
+          input.min = min; input.max = max; input.step = step; input.value = value;
+          var val = document.createElement("span");
+          val.className = "val mono";
+          val.textContent = fmt(value, digits) + unit;
+          input.addEventListener("input", function () {
+            var v = Number(input.value);
+            val.textContent = fmt(v, digits) + unit;
+            onChange(v);
+          });
+          wrap.appendChild(lab); wrap.appendChild(input); wrap.appendChild(val);
+          return wrap;
+        }
+        sliders.appendChild(sliderField("targetW", "ターゲット幅", state.targetW, 0.3, 1.0, 0.05, "m", 2, function (v) {
+          state.targetW = v; renderChart(); renderRanking();
+        }));
+        sliders.appendChild(sliderField("targetH", "ターゲット高さ", state.targetH, 1.0, 2.2, 0.1, "m", 1, function (v) {
+          state.targetH = v; renderChart(); renderRanking();
+        }));
+        sliders.appendChild(sliderField("sgScale", "散弾パターン倍率", state.sgScale, 0.5, 2, 0.05, "x", 2, function (v) {
+          state.sgScale = v; renderChart(); renderRanking(); renderDataTable(); renderAttachTables();
+        }));
+        sliders.appendChild(segmented("拡散角の解釈", [
+          { key: "half", label: "半角（中心からのズレ）" },
+          { key: "full", label: "全角（円錐の開き）" }
+        ], state.angleMode, function (v) { state.angleMode = v; renderAll(); }));
+      }
+
+      function weaponMeta(w) {
+        var parts = [w.category];
+        var pellets = pelletsOf(w);
+        if (pellets > 1) parts.push(pellets + "ペレット");
+        if (w.patternCoeff != null) parts.push("係数x" + fmt(w.patternCoeff, 2));
+        if (w.patternRadius != null) parts.push("パターン半径" + fmt(w.patternRadius, 1) + "°*");
+        if (w.spreadMult != null) parts.push("拡散x" + fmt(w.spreadMult, 2));
+        if (isHalfHalf(w) && w.hopupBaseDps != null && w.hopupEnhancedDps != null) {
+          parts.push("通常" + fmtTrim(w.hopupBaseDps) + " / " + enhancedLabel(w) + fmtTrim(w.hopupEnhancedDps) + " の平均DPSから換算");
+        }
+        return parts.join(" ");
+      }
+      function weaponNameCell(w, colors) {
+        var name = w.pageUrl
+          ? '<a href="' + esc(w.pageUrl) + '" target="_blank" rel="noreferrer">' + esc(w.name) + "</a>"
+          : esc(w.name);
+        return '<td class="wname"><span class="dot" style="background:' + colors[w.name]
+          + ';width:.5rem;height:.5rem;margin-right:.375rem"></span>' + name
+          + '<span class="wmeta">' + esc(weaponMeta(w)) + "</span></td>";
+      }
+
+      function renderDataTable() {
+        var section = document.getElementById("data-section");
+        var colors = colorMap();
+        var usable = usableWeapons();
+        var excluded = data.weapons.filter(function (w) { return w.excludeReason != null; });
+        var html = "<h2>武器データ（各武器個別ページの基本情報・拡散等表）</h2>"
+          + '<div class="table-wrap"><table><thead><tr>'
+          + "<th>武器</th>"
+          + '<th class="num">弾薬1消費<br>ダメージ</th>'
+          + '<th class="num">装填数<br>（マガジン' + esc(magLabel(state.magLevel)) + "）</th>"
+          + '<th class="num">1マガジン<br>総ダメージ</th>'
+          + '<th class="num">静止°</th>'
+          + '<th class="num col-inc">連射増加<br>最大°</th>'
+          + "</tr></thead><tbody>";
+        usable.forEach(function (w) {
+          var patternTheta = isPattern(w) ? thetaOf(w, "stand", "base", state.sgScale, 0) : null;
+          var per = perAmmoDamage(w);
+          var mag = magOf(w, state.magLevel);
+          var total = magTotal(w);
+          html += "<tr>" + weaponNameCell(w, colors)
+            + '<td class="num">' + (per == null ? "-" : fmtTrim(per)) + "</td>"
+            + '<td class="num">' + (mag == null ? "-" : mag) + "</td>"
+            + '<td class="num"><strong>' + (total == null ? "-" : fmt(total)) + "</strong></td>"
+            + '<td class="num">' + (patternTheta != null ? fmt(patternTheta, 2) + "*"
+              : w.spreadStand != null ? fmt(w.spreadStand, 2) : "-") + "</td>"
+            + '<td class="num col-inc">' + (w.incMaxGround != null ? "+" + fmt(w.incMaxGround, 2) : "-") + "</td>"
+            + "</tr>";
+        });
+        html += "</tbody></table></div>";
+        if (excluded.length) {
+          html += '<p class="note">対象外: ' + excluded.map(function (w) {
+            return esc(w.name) + "（" + esc(w.excludeReason) + "）";
+          }).join("、") + "</p>";
+        }
+        html += '<p class="note">出典: <a href="' + esc(data.sourceUrl || "https://apexlegends.swiki.jp/index.php?%E6%AD%A6%E5%99%A8")
+          + '" target="_blank" rel="noreferrer">Apex Legends Wiki「武器」</a>'
+          + "ページ上部メニューにある各武器の個別ページ。基本ダメージ・連射速度・レベル別装填数は"
+          + "個別ページ基本情報表、拡散値は同じ個別ページの「拡散等」表から取得します。"
+          + "ショットガンは基本情報表のペレット数と「その他の情報」の散弾パターンデフォルト係数、"
+          + "アキンボ武器は個別ページ「アキンボ」節の値を取得し、シングルとは別行で表示します"
+          + "（装填数は2丁分）。ホップアップは個別ページ「ホップアップ」節で展開表示されている"
+          + "現在のものを取得し、総火力や腰だめ拡散が変わるものは別行で表示します"
+          + "（ディスラプター／ハンマーポイントは通常弾と強化弾を半分ずつ当てる実効値、"
+          + "らくがきMODは装弾数+2を加算済み）。"
+          + "*印の散弾パターンの角度は係数×基準半径（シャッターキャップはパターン半径そのもの）の"
+          + "モデル値です（計算モデルの項を参照）。レーザーサイトのレベル別倍率は"
+          + '<a href="' + esc(data.attachmentUrl || "https://apexlegends.swiki.jp/index.php?%E3%82%A2%E3%83%83%E3%82%BF%E3%83%83%E3%83%81%E3%83%A1%E3%83%B3%E3%83%88")
+          + '" target="_blank" rel="noreferrer">アタッチメント</a>ページから取得します。'
+          + "このグラフは「腰だめ理論値グラフ」と共有するデータを読み込み、毎日各個別ページを確認して更新します。</p>";
+        section.innerHTML = html;
+      }
+
+      function renderAttachTables() {
+        var section = document.getElementById("attach-section");
+        var colors = colorMap();
+        var usable = usableWeapons();
+        var mults = laserMults();
+        var html = "<h2>アタッチメントレベル別データ</h2><div class=\"two-col\">";
+
+        // Magazine counts by level (weapons whose count changes)
+        html += "<div><h3>マガジンレベル別 装填数</h3>"
+          + '<div class="table-wrap"><table><thead><tr><th>武器</th>';
+        MAG_LEVELS.forEach(function (lv) {
+          html += '<th class="num' + (state.magLevel === lv.key ? " sel" : "") + '">' + esc(lv.label) + "</th>";
+        });
+        html += "</tr></thead><tbody>";
+        usable.filter(function (w) {
+          return !(w.magNone === w.magLv1 && w.magNone === w.magLv2
+            && w.magNone === w.magLv3 && w.magNone === w.magBroken);
+        }).forEach(function (w) {
+          html += "<tr>" + weaponNameCell(w, colors);
+          MAG_LEVELS.forEach(function (lv) {
+            var mag = magOf(w, lv.key);
+            var substituted = lv.key === "broken" && rawMagOf(w, "broken") == null && mag != null;
+            html += '<td class="num' + (state.magLevel === lv.key ? " sel" : "") + '">'
+              + (mag == null ? "-" : mag + (substituted ? "*" : "")) + "</td>";
+          });
+          html += "</tr>";
+        });
+        html += "</tbody></table></div>"
+          + '<p class="note">グラフと順位表は上の「マガジン」切替で選択したレベルで計算します。'
+          + "装填数がレベルで変わらない武器（ショットガン、30-30、クレーバーなど）はこの表には載せず、"
+          + "武器データ表の装填数欄に表示します。アキンボ行は2丁分、らくがきMOD行は+2を加算済み、"
+          + "L-スターは発射限界（オーバーヒート）までの発射数を1マガジン相当として扱います。"
+          + "*印は個別ページに破損時の記載がないためLv3の値で代用している武器です"
+          + "（ヘムロック・L-スター）。</p></div>";
+
+        // Laser sight spread by level
+        html += "<div><h3>SMG・P2020 レーザーサイト別 腰だめ拡散（静止・基礎値°）</h3>"
+          + '<div class="table-wrap"><table><thead><tr><th>武器</th>';
+        LASER_LEVELS.forEach(function (lv) {
+          html += '<th class="num' + (state.laserLevel === lv.key ? " sel" : "") + '">'
+            + esc(lv.label)
+            + (lv.key > 0 && mults[lv.key - 1] != null ? " x" + fmt(mults[lv.key - 1], 2) : "")
+            + "</th>";
+        });
+        html += "</tr></thead><tbody>";
+        usable.filter(function (w) { return w.laserMultLv1 != null; }).forEach(function (w) {
+          html += "<tr>" + weaponNameCell(w, colors);
+          LASER_LEVELS.forEach(function (lv) {
+            var theta = thetaOf(w, "stand", "base", state.sgScale, lv.key);
+            html += '<td class="num' + (state.laserLevel === lv.key ? " sel" : "") + '">'
+              + (theta == null ? "-" : fmt(theta, 2)) + "</td>";
+          });
+          html += "</tr>";
+        });
+        html += "</tbody></table></div>"
+          + '<p class="note">倍率は拡散基礎値・射撃増加量・増加量最大のすべてに掛かるため、'
+          + "連射最大・他姿勢の拡散値も同じ倍率で下がります。グラフと順位表は"
+          + "上の「レーザーサイト（SMG・P2020）」切替で選択したレベルで計算します。"
+          + "P2020のアキンボ行は、個別ページにアキンボ＋レーザーサイトの数値記載がないため、"
+          + "アキンボでないP2020と同じ倍率で計算します。"
+          + "ショットガンボルトは連射速度のみを変え、1マガジンの総火力には影響しないため、"
+          + "このグラフにはボルトLvの選択は置いていません。</p></div>";
+
+        html += "</div>";
+        section.innerHTML = html;
+      }
+
+      function hopupHandling(base, variants) {
+        if (!variants.length) {
+          return base.excludeReason != null
+            ? "グラフ対象外武器のため別行なし"
+            : "1マガジン総ダメージ・腰だめ拡散は変わらないため別行なし";
+        }
+        return variants.map(function (v) {
+          var per = perAmmoDamage(v);
+          if (isHalfHalf(v)) {
+            var detail = (v.hopupBaseDps != null && v.hopupEnhancedDps != null)
+              ? "通常DPS" + fmtTrim(v.hopupBaseDps) + " / " + enhancedLabel(v) + "DPS" + fmtTrim(v.hopupEnhancedDps)
+                + " の平均DPS" + fmtTrim(v.dps) + "÷連射" + fmtTrim(v.fireRate)
+              : "実効DPS" + fmtTrim(v.dps) + "÷連射" + fmtTrim(v.fireRate);
+            return v.name + ": 半分ずつ 弾薬1消費あたり" + fmtTrim(per) + "（" + detail + "）";
+          }
+          if (v.spreadMult != null) {
+            return v.name + ": 腰だめ拡散x" + fmt(v.spreadMult, 2) + "・装填数+2（加算済み）";
+          }
+          if (v.patternRadius != null) {
+            return v.name + ": 腰だめ散弾 " + pelletsOf(v) + "ペレット合計" + fmtTrim(per)
+              + "/発・パターン半径" + fmt(v.patternRadius, 1) + "°*";
+          }
+          if (v.name.indexOf("ダブルタップ") >= 0) {
+            return v.name + ": 弾薬1消費あたり" + fmtTrim(per) + "（1トリガーで弾薬2消費、総量は2倍にしない）";
+          }
+          return v.name + ": 弾薬1消費あたり" + (per == null ? "-" : fmtTrim(per));
+        }).join(" / ");
+      }
+
+      function renderHopupTable() {
+        var section = document.getElementById("hopup-section");
+        var usable = usableWeapons();
+        var bases = data.weapons.filter(function (w) {
+          return w.variant === "single" && w.hopupName != null;
+        });
+        if (!bases.length) { section.innerHTML = ""; return; }
+        var html = "<h2>現在のホップアップ（各武器個別ページのホップアップ節）</h2>"
+          + '<p class="note" style="margin:0 0 .75rem">個別ページのホップアップ節で展開表示されている現在のホップアップです'
+          + "（折りたたまれた過去のホップアップは含みません）。"
+          + "1マガジン総ダメージや腰だめ拡散が変わるものは別行としてグラフ・順位表・武器データに"
+          + "追加し、ディスラプター弾・ハンマーポイント弾は通常弾と強化弾を半分ずつ当てた"
+          + "実効値で計算します。</p>"
+          + '<div class="table-wrap"><ul class="hopup">';
+        bases.forEach(function (w) {
+          var variants = usable.filter(function (v) {
+            return String(v.variant || "").indexOf("hopup") >= 0
+              && v.name.indexOf(w.name + "（") === 0;
+          });
+          var name = w.pageUrl
+            ? '<a href="' + esc(w.pageUrl) + '" target="_blank" rel="noreferrer" style="font-weight:600;text-decoration:underline;text-decoration-color:var(--border);text-underline-offset:2px">' + esc(w.name) + "</a>"
+            : "<strong>" + esc(w.name) + "</strong>";
+          html += "<li><p>" + name
+            + '<span class="hopup-name">' + esc(w.hopupName) + "</span>"
+            + (w.hopupPoints != null
+              ? '<span class="hopup-points mono">' + w.hopupPoints + "ポイント</span>" : "")
+            + "</p>"
+            + (w.hopupEffect ? '<p class="dim">' + esc(w.hopupEffect) + "</p>" : "")
+            + '<p class="mono" style="font-size:13px">' + esc(hopupHandling(w, variants)) + "</p></li>";
+        });
+        html += "</ul></div>";
+        section.innerHTML = html;
+      }
+
+      function renderStatus() {
+        var el = document.getElementById("data-status");
+        var when = "";
+        if (data.asOf) {
+          var dt = new Date(data.asOf);
+          if (!isNaN(dt.getTime())) {
+            when = dt.toLocaleString("ja-JP", {
+              year: "numeric", month: "numeric", day: "numeric",
+              hour: "numeric", minute: "2-digit"
+            }) + " 時点のデータ";
+          }
+        }
+        el.textContent = data.source === "local"
+          ? "自分のdata.jsonを表示中" + (when ? "・" + when : "")
+          : data.source === "shared"
+            ? "共有データ（data.json）を表示中" + (when ? "・" + when : "")
+            : "マガジン弾数を含むdata.jsonを取得できなかったため、埋め込みスナップショットを表示中"
+              + (when ? "・" + when : "");
+      }
+
+      function renderAll() {
+        renderControls();
+        renderChart();
+        syncCursorInput();
+        renderRanking();
+        renderPicker();
+        renderModel();
+        renderDataTable();
+        renderAttachTables();
+        renderHopupTable();
+        renderStatus();
+      }
+
+      // ---------- data loading ----------
+      function prepare(raw, source) {
+        var snapshotByName = {};
+        if (SNAPSHOT && SNAPSHOT.weapons) {
+          SNAPSHOT.weapons.forEach(function (w) { snapshotByName[w.name] = w; });
+        }
+        var weapons = (raw.weapons || []).map(function (w) {
+          var merged = {};
+          var snap = snapshotByName[w.name] || {};
+          // Fill fields the loaded data may not carry (page links, hop-up
+          // details) from the snapshot; loaded values win where present.
+          ["pageUrl", "hopupName", "hopupPoints", "hopupEffect",
+           "hopupBaseDps", "hopupEnhancedDps"].forEach(function (k) {
+            if (w[k] == null && snap[k] != null) merged[k] = snap[k];
+          });
+          Object.keys(w).forEach(function (k) { merged[k] = w[k]; });
+          merged.category = normalizeCategory(merged.category);
+          return merged;
+        });
+        return {
+          asOf: raw.asOf || null,
+          sourceUrl: raw.sourceUrl || (SNAPSHOT && SNAPSHOT.sourceUrl),
+          attachmentUrl: raw.attachmentUrl || (SNAPSHOT && SNAPSHOT.attachmentUrl),
+          weapons: weapons,
+          source: source
+        };
+      }
+      function isUsableData(raw) {
+        if (!raw || !Array.isArray(raw.weapons) || raw.weapons.length < 30) return false;
+        var usable = raw.weapons.filter(function (w) { return w.excludeReason == null; });
+        if (usable.length < 30) return false;
+        var ok = usable.filter(function (w) {
+          return w.magNone != null && w.magLv3 != null
+            && perAmmoDamage(w) != null;
+        });
+        return ok.length >= usable.length * 0.9;
+      }
+
+      document.getElementById("cursor").addEventListener("input", function (e) {
+        state.cursor = Number(e.target.value);
+        document.getElementById("cursor-val").textContent = fmt(state.cursor, 1) + " m";
+        renderChart();
+        renderRanking();
+      });
+      var resizeTimer = null;
+      window.addEventListener("resize", function () {
+        if (!data) return;
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(renderChart, 120);
+      });
+
+      function fetchData(url) {
+        return fetch(url, { cache: "no-cache" }).then(function (res) {
+          if (!res.ok) throw new Error("HTTP " + res.status);
+          return res.json();
+        }).then(function (raw) {
+          if (!isUsableData(raw)) throw new Error("unusable data");
+          return raw;
+        });
+      }
+
+      // Render the snapshot first so the graph is usable immediately, then
+      // swap in this tool's own data.json when it loads with magazine
+      // counts (on GitHub Pages); where there is none (e.g. in Muse),
+      // fall back to the shared data.json, then keep the snapshot.
+      data = prepare(SNAPSHOT, "snapshot");
+      renderAll();
+      fetchData(LOCAL_DATA_URL)
+        .then(function (raw) {
+          data = prepare(raw, "local");
+          renderAll();
+        })
+        .catch(function () {
+          return fetchData(SHARED_DATA_URL).then(function (raw) {
+            data = prepare(raw, "shared");
+            renderAll();
+          });
+        })
+        .catch(function () { /* keep the embedded snapshot */ });
+    </script>
+  </body>
+</html>
