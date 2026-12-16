@@ -1,5 +1,5 @@
 {
- "asOf": "2026-12-16T06:53:59.782Z",
+ "asOf": "2026-12-16T08:47:01.332Z",
  "sourceUrl": "https://apexlegends.swiki.jp/index.php?%E6%AD%A6%E5%99%A8",
  "note": "DPS・腰だめ拡散値はApex Legends Wiki各武器個別ページ由来。ディスラプター/ハンマーポイントは通常弾と強化弾を半分ずつ当てる実効DPS。",
  "weapons": [
@@ -32,7 +32,9 @@
    "spreadMult": null,
    "pellets": null,
    "patternCoeff": null,
+   "patternCoeffAds": null,
    "patternRadius": null,
+   "patternShapeHash": null,
    "excludeReason": null
   },
   {
@@ -64,7 +66,9 @@
    "spreadMult": null,
    "pellets": null,
    "patternCoeff": null,
+   "patternCoeffAds": null,
    "patternRadius": null,
+   "patternShapeHash": null,
    "excludeReason": null
   },
   {
@@ -96,7 +100,9 @@
    "spreadMult": 0.86,
    "pellets": null,
    "patternCoeff": null,
+   "patternCoeffAds": null,
    "patternRadius": null,
+   "patternShapeHash": null,
    "excludeReason": null
   },
   {
@@ -128,7 +134,9 @@
    "spreadMult": null,
    "pellets": null,
    "patternCoeff": null,
+   "patternCoeffAds": null,
    "patternRadius": null,
+   "patternShapeHash": null,
    "excludeReason": null
   },
   {
@@ -160,7 +168,9 @@
    "spreadMult": null,
    "pellets": null,
    "patternCoeff": null,
+   "patternCoeffAds": null,
    "patternRadius": null,
+   "patternShapeHash": null,
    "excludeReason": null
   },
   {
@@ -192,7 +202,9 @@
    "spreadMult": null,
    "pellets": null,
    "patternCoeff": null,
+   "patternCoeffAds": null,
    "patternRadius": null,
+   "patternShapeHash": null,
    "excludeReason": null
   },
   {
@@ -224,7 +236,9 @@
    "spreadMult": null,
    "pellets": null,
    "patternCoeff": null,
+   "patternCoeffAds": null,
    "patternRadius": null,
+   "patternShapeHash": null,
    "excludeReason": null
   },
   {
@@ -256,7 +270,9 @@
    "spreadMult": null,
    "pellets": null,
    "patternCoeff": null,
+   "patternCoeffAds": null,
    "patternRadius": null,
+   "patternShapeHash": null,
    "excludeReason": null
   },
   {
@@ -288,7 +304,9 @@
    "spreadMult": null,
    "pellets": null,
    "patternCoeff": null,
+   "patternCoeffAds": null,
    "patternRadius": null,
+   "patternShapeHash": null,
    "excludeReason": null
   },
   {
@@ -320,7 +338,9 @@
    "spreadMult": null,
    "pellets": null,
    "patternCoeff": null,
+   "patternCoeffAds": null,
    "patternRadius": null,
+   "patternShapeHash": null,
    "excludeReason": null
   },
   {
@@ -352,7 +372,9 @@
    "spreadMult": null,
    "pellets": null,
    "patternCoeff": null,
+   "patternCoeffAds": null,
    "patternRadius": null,
+   "patternShapeHash": null,
    "excludeReason": null
   },
   {
@@ -384,7 +406,9 @@
    "spreadMult": 0.85,
    "pellets": null,
    "patternCoeff": null,
+   "patternCoeffAds": null,
    "patternRadius": null,
+   "patternShapeHash": null,
    "excludeReason": null
   },
   {
@@ -416,7 +440,9 @@
    "spreadMult": null,
    "pellets": null,
    "patternCoeff": null,
+   "patternCoeffAds": null,
    "patternRadius": null,
+   "patternShapeHash": null,
    "excludeReason": null
   },
   {
@@ -448,7 +474,9 @@
    "spreadMult": null,
    "pellets": null,
    "patternCoeff": null,
+   "patternCoeffAds": null,
    "patternRadius": null,
+   "patternShapeHash": null,
    "excludeReason": null
   },
   {
@@ -480,7 +508,9 @@
    "spreadMult": null,
    "pellets": null,
    "patternCoeff": null,
+   "patternCoeffAds": null,
    "patternRadius": null,
+   "patternShapeHash": null,
    "excludeReason": null
   },
   {
@@ -512,7 +542,9 @@
    "spreadMult": null,
    "pellets": null,
    "patternCoeff": null,
+   "patternCoeffAds": null,
    "patternRadius": null,
+   "patternShapeHash": null,
    "excludeReason": null
   },
   {
@@ -544,7 +576,9 @@
    "spreadMult": null,
    "pellets": null,
    "patternCoeff": null,
+   "patternCoeffAds": null,
    "patternRadius": null,
+   "patternShapeHash": null,
    "excludeReason": null
   },
   {
@@ -576,7 +610,9 @@
    "spreadMult": null,
    "pellets": null,
    "patternCoeff": null,
+   "patternCoeffAds": null,
    "patternRadius": null,
+   "patternShapeHash": null,
    "excludeReason": null
   },
   {
@@ -608,7 +644,9 @@
    "spreadMult": null,
    "pellets": null,
    "patternCoeff": null,
+   "patternCoeffAds": null,
    "patternRadius": null,
+   "patternShapeHash": "8ce1f39e-18",
    "excludeReason": null
   },
   {
@@ -640,7 +678,9 @@
    "spreadMult": null,
    "pellets": null,
    "patternCoeff": null,
+   "patternCoeffAds": null,
    "patternRadius": null,
+   "patternShapeHash": null,
    "excludeReason": null
   },
   {
@@ -672,7 +712,9 @@
    "spreadMult": null,
    "pellets": 7,
    "patternCoeff": null,
+   "patternCoeffAds": null,
    "patternRadius": 1.8,
+   "patternShapeHash": null,
    "excludeReason": null
   },
   {
@@ -704,7 +746,9 @@
    "spreadMult": null,
    "pellets": null,
    "patternCoeff": null,
+   "patternCoeffAds": null,
    "patternRadius": null,
+   "patternShapeHash": "a4614973-19",
    "excludeReason": "拡散値がチャージレベルで変わるため対象外"
   },
   {
@@ -736,7 +780,9 @@
    "spreadMult": null,
    "pellets": null,
    "patternCoeff": null,
+   "patternCoeffAds": null,
    "patternRadius": null,
+   "patternShapeHash": null,
    "excludeReason": "腰だめ拡散値がWikiに掲載されていないため対象外"
   },
   {
@@ -768,7 +814,9 @@
    "spreadMult": null,
    "pellets": null,
    "patternCoeff": null,
+   "patternCoeffAds": null,
    "patternRadius": null,
+   "patternShapeHash": null,
    "excludeReason": null
   },
   {
@@ -800,7 +848,9 @@
    "spreadMult": null,
    "pellets": null,
    "patternCoeff": null,
+   "patternCoeffAds": null,
    "patternRadius": null,
+   "patternShapeHash": null,
    "excludeReason": null
   },
   {
@@ -832,7 +882,9 @@
    "spreadMult": null,
    "pellets": null,
    "patternCoeff": null,
+   "patternCoeffAds": null,
    "patternRadius": null,
+   "patternShapeHash": null,
    "excludeReason": null
   },
   {
@@ -864,7 +916,9 @@
    "spreadMult": null,
    "pellets": 8,
    "patternCoeff": 1.5,
+   "patternCoeffAds": null,
    "patternRadius": null,
+   "patternShapeHash": "77ff1b28-66",
    "excludeReason": null
   },
   {
@@ -896,7 +950,9 @@
    "spreadMult": null,
    "pellets": 8,
    "patternCoeff": 1.5,
+   "patternCoeffAds": null,
    "patternRadius": null,
+   "patternShapeHash": "77ff1b28-66",
    "excludeReason": null
   },
   {
@@ -928,7 +984,9 @@
    "spreadMult": null,
    "pellets": 5,
    "patternCoeff": 1.1,
+   "patternCoeffAds": 0.63,
    "patternRadius": null,
+   "patternShapeHash": "e3ebb95e-103",
    "excludeReason": null
   },
   {
@@ -960,7 +1018,9 @@
    "spreadMult": null,
    "pellets": 3,
    "patternCoeff": 1.65,
+   "patternCoeffAds": 0.5,
    "patternRadius": null,
+   "patternShapeHash": "ab67b6f2-218",
    "excludeReason": null
   },
   {
@@ -992,7 +1052,9 @@
    "spreadMult": null,
    "pellets": 3,
    "patternCoeff": 1.65,
+   "patternCoeffAds": 0.5,
    "patternRadius": null,
+   "patternShapeHash": "ab67b6f2-218",
    "excludeReason": null
   },
   {
@@ -1024,7 +1086,9 @@
    "spreadMult": null,
    "pellets": 9,
    "patternCoeff": 1.7,
+   "patternCoeffAds": null,
    "patternRadius": null,
+   "patternShapeHash": "e7441a36-301",
    "excludeReason": null
   },
   {
@@ -1056,7 +1120,9 @@
    "spreadMult": null,
    "pellets": null,
    "patternCoeff": null,
+   "patternCoeffAds": null,
    "patternRadius": null,
+   "patternShapeHash": null,
    "excludeReason": null
   },
   {
@@ -1088,7 +1154,9 @@
    "spreadMult": null,
    "pellets": null,
    "patternCoeff": null,
+   "patternCoeffAds": null,
    "patternRadius": null,
+   "patternShapeHash": null,
    "excludeReason": null
   },
   {
@@ -1120,7 +1188,9 @@
    "spreadMult": null,
    "pellets": null,
    "patternCoeff": null,
+   "patternCoeffAds": null,
    "patternRadius": null,
+   "patternShapeHash": null,
    "excludeReason": null
   },
   {
@@ -1152,7 +1222,9 @@
    "spreadMult": null,
    "pellets": null,
    "patternCoeff": null,
+   "patternCoeffAds": null,
    "patternRadius": null,
+   "patternShapeHash": null,
    "excludeReason": null
   },
   {
@@ -1184,7 +1256,9 @@
    "spreadMult": null,
    "pellets": null,
    "patternCoeff": null,
+   "patternCoeffAds": null,
    "patternRadius": null,
+   "patternShapeHash": null,
    "excludeReason": null
   },
   {
@@ -1216,7 +1290,9 @@
    "spreadMult": null,
    "pellets": null,
    "patternCoeff": null,
+   "patternCoeffAds": null,
    "patternRadius": null,
+   "patternShapeHash": null,
    "excludeReason": null
   },
   {
@@ -1248,7 +1324,9 @@
    "spreadMult": null,
    "pellets": null,
    "patternCoeff": null,
+   "patternCoeffAds": null,
    "patternRadius": null,
+   "patternShapeHash": null,
    "excludeReason": null
   }
  ]
