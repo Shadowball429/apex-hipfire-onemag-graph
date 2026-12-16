@@ -119,9 +119,9 @@
       .model-box p { font-size: .875rem; line-height: 1.8; color: var(--dim); margin: 0 0 .5rem; }
       .sliders { display: flex; flex-direction: column; gap: .75rem; padding-top: .75rem; }
       @media (min-width: 640px) { .sliders { flex-direction: row; flex-wrap: wrap; gap: .75rem 2rem; } }
-      .slider-field { display: flex; align-items: center; gap: .5rem; }
+      .slider-field { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; min-width: 0; }
       .slider-field label { font-size: .875rem; font-weight: 500; white-space: nowrap; }
-      .slider-field input { width: 8rem; }
+      .slider-field input { width: 8rem; max-width: 100%; min-width: 0; }
       .slider-field .val { font-size: .875rem; white-space: nowrap; }
       .table-wrap { overflow: hidden; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
       table { width: 100%; border-collapse: collapse; font-size: 13px; }
@@ -156,7 +156,7 @@
       <header>
         <div>
           <h1>腰だめワンマガジン理論火力グラフ</h1>
-          <p class="sub">1マガジン総ダメージ × 命中率（拡散円と人型ターゲットの重なり）で、距離ごとの期待総火力を比較</p>
+          <p class="sub">1マガジン総ダメージ × 命中率（ショットガンはペレットごとの固定パターン判定、その他は拡散円と人型ターゲットの重なり）で、距離ごとの期待総火力を比較</p>
         </div>
         <p class="status" id="data-status">データを読み込み中…</p>
       </header>
@@ -264,15 +264,35 @@
         "EVA-8", "EVA-8（ディスラプター）", "モザンビーク（アキンボ）",
         "P2020（アキンボ）", "P2020（アキンボ＋ハンマーポイント）"
       ];
-      // Shotgun pellet-pattern base radii (degrees): model premises, as in
-      // the hip-fire DPS graph. Pattern radius = coefficient x base x scale.
-      var SG_PATTERN_BASE_RADIUS = {
-        "EVA-8": 1.2, "マスティフ": 2.5, "モザンビーク": 1.2, "ピースキーパー": 1.7
+      // Shotgun pellet patterns: fixed normalized pellet coordinates
+      // (pattern radius = 1, x = horizontal, y = vertical), assembled
+      // from each weapon's known pattern shape. The individual wiki
+      // pages carry no numeric pellet coordinates, so these are model
+      // premises, as in the hip-fire DPS graph. Pattern radius
+      // (degrees) = patternCoeff (from data.json) x 1.2 x scale slider;
+      // the 1.2-degree base angle is also a model premise.
+      // Akimbo / hop-up rows share their base weapon's coordinates.
+      var SG_PATTERN_BASE_ANGLE = 1.2;
+      var SG_PELLET_COORDS = {
+        // 盾型 9発: center + 8 around
+        "ピースキーパー": [
+          [0, 0], [0, 1], [0.71, 0.71], [-0.71, 0.71],
+          [1, 0], [-1, 0], [0.71, -0.71], [-0.71, -0.71], [0, -1]
+        ],
+        // 横一列 5発
+        "マスティフ": [[-1, 0], [-0.5, 0], [0, 0], [0.5, 0], [1, 0]],
+        // 8の字 8発 (no center pellet)
+        "EVA-8": [
+          [0.55, 0.85], [-0.55, 0.85], [0.55, -0.85], [-0.55, -0.85],
+          [0.8, 0.3], [-0.8, 0.3], [0.8, -0.3], [-0.8, -0.3]
+        ],
+        // 正三角形 3発
+        "モザンビーク": [[0, 1], [0.87, -0.5], [-0.87, -0.5]]
       };
 
       var state = {
         posture: "stand", spreadMode: "max", laserLevel: 0, magLevel: "none",
-        angleMode: "half", targetW: 0.6, targetH: 1.8, sgScale: 1,
+        angleMode: "half", targetW: 0.6, targetH: 1.8, sgScale: 1, aimSigma: 0,
         maxDist: 30, cursor: 10, selected: null
       };
       var data = null; // { asOf, sourceUrl, attachmentUrl, weapons, source: "local"|"shared"|"snapshot" }
@@ -346,10 +366,7 @@
       function thetaOf(w, posture, mode, sgScale, laserLevel) {
         if (w.patternRadius != null) return w.patternRadius * sgScale;
         if (w.patternCoeff != null) {
-          var baseName = w.name.replace(/（.*）$/, "");
-          var baseRadius = SG_PATTERN_BASE_RADIUS[baseName];
-          if (baseRadius == null) baseRadius = 1.5;
-          return w.patternCoeff * baseRadius * sgScale;
+          return w.patternCoeff * SG_PATTERN_BASE_ANGLE * sgScale;
         }
         var base = posture === "stand" ? w.spreadStand
           : posture === "run" ? w.spreadRun
@@ -377,10 +394,65 @@
         area *= (2 * halfW) / steps;
         return Math.min(1, area / (Math.PI * r * r));
       }
+      function baseWeaponName(w) { return w.name.replace(/（.*）$/, ""); }
+      /** Fixed pellet coordinates for a shotgun row, or null. */
+      function pelletCoordsOf(w) {
+        if (w.patternCoeff == null) return null;
+        return SG_PELLET_COORDS[baseWeaponName(w)] || null;
+      }
+      // Standard normal CDF via the Abramowitz-Stegun erf approximation.
+      function normalCdf(z) {
+        var sign = z < 0 ? -1 : 1;
+        var x = Math.abs(z) / Math.SQRT2;
+        var t = 1 / (1 + 0.3275911 * x);
+        var y = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t
+          - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x);
+        return 0.5 * (1 + sign * y);
+      }
+      /**
+       * Shotgun hit rate from the fixed pellet pattern: each pellet
+       * lands at coord x distance x tan(pattern radius) from the
+       * target center and hits when it falls inside the target
+       * rectangle. With aimSigma > 0 the pattern center itself
+       * wanders with a Gaussian of angular sigma, so each pellet's
+       * hit chance is P(|X+ox| <= halfW) x P(|Y+oy| <= halfH) with
+       * X, Y of standard deviation distance x tan(sigma); sigma = 0
+       * is the deterministic count. Returns { rate, hits, pellets }
+       * (hits is the deterministic pellet count, or the expected
+       * count when smoothed), or null for non-shotguns.
+       */
+      function pelletHitRate(w, distance) {
+        var coords = pelletCoordsOf(w);
+        if (!coords) return null;
+        var theta = thetaOf(w, state.posture, state.spreadMode, state.sgScale, state.laserLevel);
+        if (theta == null) return null;
+        var r = distance * Math.tan(theta * Math.PI / 180);
+        var halfW = state.targetW / 2, halfH = state.targetH / 2;
+        var sd = state.aimSigma > 0
+          ? distance * Math.tan(state.aimSigma * Math.PI / 180) : 0;
+        var hits = 0;
+        coords.forEach(function (c) {
+          var ox = c[0] * r, oy = c[1] * r;
+          if (sd > 0) {
+            hits += (normalCdf((halfW - ox) / sd) - normalCdf((-halfW - ox) / sd))
+              * (normalCdf((halfH - oy) / sd) - normalCdf((-halfH - oy) / sd));
+          } else if (Math.abs(ox) <= halfW + 1e-9 && Math.abs(oy) <= halfH + 1e-9) {
+            hits += 1;
+          }
+        });
+        var pellets = w.pellets != null ? w.pellets : coords.length;
+        return {
+          rate: Math.max(0, Math.min(1, hits / pellets)),
+          hits: hits,
+          pellets: pellets
+        };
+      }
       /** Hip-fire one-magazine theoretical firepower at a distance. */
       function theoryValue(w, distance) {
         var total = magTotal(w);
         if (total == null) return null;
+        var pellet = pelletHitRate(w, distance);
+        if (pellet) return total * pellet.rate;
         var theta = thetaOf(w, state.posture, state.spreadMode, state.sgScale, state.laserLevel);
         if (theta == null) return null;
         var halfAngle = (isPattern(w) || state.angleMode === "half") ? theta : theta / 2;
@@ -470,7 +542,8 @@
         POSTURES.forEach(function (p) { if (p.key === state.posture) postureLabel = p.label; });
         cond.textContent = postureLabel + "・" + (state.spreadMode === "max" ? "連射最大" : "基礎値")
           + "・マガジン" + magLabel(state.magLevel)
-          + (state.laserLevel > 0 ? "・レーザーLv" + state.laserLevel : "");
+          + (state.laserLevel > 0 ? "・レーザーLv" + state.laserLevel : "")
+          + (state.aimSigma > 0 ? "・照準ブレσ" + fmt(state.aimSigma, 2) + "°" : "");
         var weapons = selectedWeapons();
         if (weapons.length === 0) {
           wrap.innerHTML = '<p class="empty">下の武器チップから比較したい武器を選んでください。</p>';
@@ -510,7 +583,9 @@
         svg.push('<line x1="' + padL + '" y1="' + padT + '" x2="' + padL + '" y2="' + (padT + plotH) + '" stroke="var(--border)" />');
         weapons.forEach(function (w) {
           var pts = [];
-          for (var dist = 0; dist <= state.maxDist + 1e-9; dist += 0.5) {
+          // Finer sampling so deterministic pellet-count steps stay sharp.
+          var distStep = state.maxDist > 30 ? 0.5 : 0.25;
+          for (var dist = 0; dist <= state.maxDist + 1e-9; dist += distStep) {
             var val = theoryValue(w, dist);
             if (val != null) pts.push(x(dist).toFixed(1) + "," + y(val).toFixed(1));
           }
@@ -555,6 +630,7 @@
             weapon: w,
             theta: thetaOf(w, state.posture, state.spreadMode, state.sgScale, state.laserLevel),
             value: theoryValue(w, state.cursor),
+            pellet: pelletHitRate(w, state.cursor),
             total: magTotal(w),
             mag: magOf(w, state.magLevel)
           };
@@ -571,7 +647,9 @@
             + '<span class="rank-name">' + esc(r.weapon.name) + "</span>"
             + '<span class="bar-track"><span class="bar-fill" style="width:' + (r.value / max * 100) + "%;background:" + colors[r.weapon.name] + '"></span></span>'
             + '<span class="rank-val mono">' + fmt(r.value) + "</span>"
-            + '<span class="rank-sub mono">総火力' + fmt(r.total || 0) + "（" + (r.mag == null ? "-" : r.mag) + "発） / 命中" + fmt(hit) + "% / θ" + (r.theta == null ? "-" : fmt(r.theta, 2)) + "°</span>"
+            + '<span class="rank-sub mono">総火力' + fmt(r.total || 0) + "（" + (r.mag == null ? "-" : r.mag) + "発） / 命中" + fmt(hit) + "%"
+            + (r.pellet ? "（" + (state.aimSigma > 0 ? "期待" + fmt(r.pellet.hits, 1) : fmt(r.pellet.hits)) + "/" + r.pellet.pellets + "ペレット）" : "")
+            + " / θ" + (r.theta == null ? "-" : fmt(r.theta, 2)) + "°</span>"
             + "</li>";
         });
         html += "</ol>";
@@ -656,11 +734,12 @@
           "<p>腰だめワンマガジン理論火力 = 1マガジン総ダメージ × 命中率。"
           + "1マガジン総ダメージ = 弾薬1消費あたりのダメージ × 装填数で、装填数は上の「マガジン」切替"
           + "（無 / Lv1 / Lv2 / Lv3 / 破損）で選んだレベルの値を使います。"
-          + "距離 d での拡散円の半径 r = d × tan(θ)（θ = 腰だめ拡散値）とし、"
+          + "ショットガン以外は、距離 d での拡散円の半径 r = d × tan(θ)（θ = 腰だめ拡散値）とし、"
           + "弾が拡散円内に一様に散らばって人型ターゲットの中心を狙う前提で、"
           + "命中率 = 拡散円とターゲット矩形の重なり面積 ÷ 拡散円の面積 として計算しています。"
           + "拡散円がターゲットより小さい距離では命中率100%で理論火力 = 1マガジン総ダメージになり、"
-          + "離れるほど下がります。反動・移動する敵・ヘッドショット・リロード時間は含みません。"
+          + "離れるほど下がります。ショットガンはペレットごとの固定パターンで判定します（後述）。"
+          + "反動・移動する敵・ヘッドショット・リロード時間は含みません。"
           + "ターゲット寸法はモデル上の前提値で、ゲーム内の当たり判定の実測値ではありません。</p>"
           + "<p>弾薬1消費あたりのダメージは、ショットガンはペレット合計"
           + "（例: EVA-8は7×8=56/発）、トリプルテイクは3ペレット合計、"
@@ -678,12 +757,23 @@
           + "L-スターは個別ページに破損時の記載がないため、「破損」を選んだときは"
           + "Lv3の値で代用します。</p>"
           + "<p>ショットガンは個別ページに拡散等表がなく「拡散は無効化されており常時0」で、"
-          + "ペレットは固定パターンで飛びます。そのためパターン半径θ = "
-          + "散弾パターンデフォルト係数（個別ページ記載）× 武器ごとの基準半径"
-          + "（EVA-8・モザンビーク1.2°、マスティフ2.5°、ピースキーパー1.7°）"
-          + "として、ペレットが半径θの円内に一様に散らばる前提で同じ式に乗せています。"
-          + "基準半径は個別ページに角度の記載がないためのモデル前提値で実測値ではなく、"
-          + "下の「散弾パターン倍率」で一括調整できます。姿勢・連射による拡散増加は"
+          + "ペレットは固定パターンで飛びます。そのため円内一様分布ではなく、"
+          + "ペレットごとの固定座標で命中判定します。パターン半径θ = "
+          + "散弾パターンデフォルト係数（個別ページ記載）× 基準角1.2° × 散弾パターン倍率とし、"
+          + "各ペレットの着弾位置 = 正規化座標（パターン半径=1）× 距離 d × tan(θ) が"
+          + "ターゲット矩形（幅0.6m×高さ1.8m、中心狙い）内に入るかを1発ずつ判定して、"
+          + "命中率 = 命中ペレット数 ÷ 総ペレット数 とします。形状はピースキーパーが盾型9発"
+          + "（中心＋外周8発）、マスティフが横一列5発、EVA-8が8の字8発（中心ペレットなし）、"
+          + "モザンビークが正三角形3発で、アキンボ／ホップアップ行は元武器と同じ座標です。"
+          + "係数とペレット数は個別ページ由来ですが、ペレットごとの数値座標は個別ページに"
+          + "載っていないため、座標は形状から組み立てたモデル前提です。基準角1.2°も"
+          + "個別ページに角度の記載がないための前提値で実測値ではなく、"
+          + "下の「散弾パターン倍率」で一括調整できます。"
+          + "中心を正確に狙う前提では命中率はペレット単位で階段状に落ちます"
+          + "（EVA-8は中心ペレットがないため、遠距離では全ペレットが外れて0%になります）。"
+          + "下の「照準ブレσ」を上げると、パターン中心が角度σのガウス分布でブレる前提で"
+          + "各ペレットの命中確率を平均し、階段を平滑化できます（初期値0°＝決定論）。"
+          + "姿勢・連射による拡散増加は"
           + "ショットガンには適用されず、ADS時の収束やチョークも含みません。"
           + "アキンボ武器（P2020・モザンビーク・ウィングマン）は、腰だめ拡散・散弾パターンは"
           + "シングル時と同じ値として扱います。"
@@ -703,8 +793,8 @@
           + "（左右のバレルから同時に発射されて中央に飛ばない点はモデルに含みません）。"
           + "らくがきMODの腰撃ち精度+N%は拡散値x(1−N/100)として解釈し、装弾数+2も加算しています。"
           + "シャッターキャップは腰だめで散弾になるため、ペレットが"
-          + "パターン半径1.8°の円内に一様に散らばる前提でショットガンと"
-          + "同じ式に乗せます（個別ページに角度の記載がないためのモデル"
+          + "パターン半径1.8°の円内に一様に散らばる前提で、拡散円と"
+          + "ターゲット矩形の重なり面積の式に乗せます（個別ページに角度の記載がないためのモデル"
           + "前提値で、「散弾パターン倍率」で調整できます）。"
           + "ターボチャージャー（スピンアップ短縮）やエクセキューショナー"
           + "（ノック時のシールド回復）のように総火力・腰だめ拡散が変わらない"
@@ -739,6 +829,9 @@
         }));
         sliders.appendChild(sliderField("sgScale", "散弾パターン倍率", state.sgScale, 0.5, 2, 0.05, "x", 2, function (v) {
           state.sgScale = v; renderChart(); renderRanking(); renderDataTable(); renderAttachTables();
+        }));
+        sliders.appendChild(sliderField("aimSigma", "照準ブレσ", state.aimSigma, 0, 1.0, 0.05, "°", 2, function (v) {
+          state.aimSigma = v; renderChart(); renderRanking();
         }));
         sliders.appendChild(segmented("拡散角の解釈", [
           { key: "half", label: "半角（中心からのズレ）" },
@@ -811,7 +904,8 @@
           + "現在のものを取得し、総火力や腰だめ拡散が変わるものは別行で表示します"
           + "（ディスラプター／ハンマーポイントは通常弾と強化弾を半分ずつ当てる実効値、"
           + "らくがきMODは装弾数+2を加算済み）。"
-          + "*印の散弾パターンの角度は係数×基準半径（シャッターキャップはパターン半径そのもの）の"
+          + "*印の散弾パターンの角度は係数×基準角1.2°×散弾パターン倍率"
+          + "（シャッターキャップはパターン半径そのもの×倍率）の"
           + "モデル値です（計算モデルの項を参照）。レーザーサイトのレベル別倍率は"
           + '<a href="' + esc(data.attachmentUrl || "https://apexlegends.swiki.jp/index.php?%E3%82%A2%E3%83%83%E3%82%BF%E3%83%83%E3%83%81%E3%83%A1%E3%83%B3%E3%83%88")
           + '" target="_blank" rel="noreferrer">アタッチメント</a>ページから取得します。'
