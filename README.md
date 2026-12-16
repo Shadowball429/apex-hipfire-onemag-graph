@@ -24,3 +24,5 @@ Apex Legendsの武器ごとの「腰だめワンマガジン理論火力」を�
 - P2020アキンボのレーザーサイト効果は、公式データがないため単体P2020の倍率で計算
 
 関連: [Apex Legends 武器 腰だめ理論値グラフ](https://shadowball429.github.io/apex-hipfire-graph/)
+
+公開ページ: https://shadowball429.github.io/apex-hipfire-onemag-graph/
